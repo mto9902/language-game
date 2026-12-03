@@ -1951,6 +1951,95 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .related a {display:inline-block;padding:4px 0}
 .pd-bubble [data-chat-line] {line-height:1.6}
 
+/* One conversation, following the original Playdate yellow header, reflective
+   LCD dot pattern, pixel portraits, and black outgoing speech bubbles. */
+.thread-head {background:var(--hero-yellow);border-bottom:2px solid #141310;color:#141310}
+.thread-head>div {max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;position:relative;padding:10px 14px;gap:12px}
+.thread-name {text-align:center}
+.thread-name h1 {font-size:22px;line-height:1.25;letter-spacing:-.025em;margin:0}
+.thread-name small {font-size:14px;font-weight:600}
+.thread-back,.thread-more {width:44px;height:44px;display:grid;place-items:center;flex:none;border:0;border-radius:50%;background:transparent;font-size:26px;font-weight:800}
+.thread-more {font-size:17px;letter-spacing:1px}
+.thread-back:hover,.thread-more:hover {background:#0001}
+.thread-menu {position:absolute;right:12px;top:calc(100% - 6px);background:white;border:2px solid #141310;border-radius:12px;box-shadow:0 6px 18px #0002;z-index:3;padding:8px;display:grid;width:min(290px,90vw);max-height:70dvh;overflow:auto}
+.thread-menu :is(.sound,.link,summary) {text-align:left;text-decoration:none;font-size:16px;border:0;border-radius:6px;padding:11px 12px}
+.thread-menu :is(.sound,.link,summary):hover {background:var(--brand-yellow);color:#141310}
+.thread-menu p {margin:10px 12px;font-size:14px}
+#app:has(.thread) {height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.thread {margin:24px auto;max-width:720px;width:calc(100% - 40px);min-height:0;display:flex;flex-direction:column}
+.thread .conversation {
+  box-sizing:border-box;flex:0 1 auto;position:relative;
+  max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;
+  background-color:var(--lcd-paper);background-image:radial-gradient(#0001 1px,transparent 0);background-size:3px 3px;
+  border:3px solid #141310;border-radius:14px;padding:28px;gap:22px;scrollbar-width:thin;
+}
+.conversation>* {flex-shrink:0}
+.conversation .pd-msg-row {align-items:start;gap:14px}
+.conversation .pd-portrait-box {width:56px;height:56px}
+.conversation .speech {min-width:0;max-width:78%}
+.conversation .pd-bubble {max-width:100%;font-size:21px;line-height:1.45;cursor:default;padding:12px 16px}
+.conversation .pd-bubble:not(.is-player)::after {top:16px;bottom:auto}
+.conversation .pd-bubble[data-sent] {cursor:pointer}
+.conversation .pd-token {border-bottom:0;border-radius:3px;padding:0;line-height:inherit}
+.conversation .pd-bubble [data-chat-line] {line-height:1.45}
+.conversation .translation {display:block;font-size:16px;line-height:1.4;font-weight:500;margin-top:5px}
+.conversation .annotation {margin-top:8px;max-width:440px;line-height:1.45;font-size:15px}
+.conversation .annotation p {margin:8px 0}
+.conversation .lookup {margin-top:8px}
+.thread-tail {padding-top:6px}
+.outgoing,.quick-replies {display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.gesture,.scene-note,.quiet-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
+.gesture {text-align:right}
+.compose-line {display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;width:100%}
+.draft-bubble {max-width:calc(100% - 56px);padding:12px 16px 14px;border:2px solid #141310;background:#141310;color:white;border-radius:14px 14px 4px 14px;overflow-wrap:anywhere}
+.sentence {display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
+.editable {font-size:24px;font-weight:800;line-height:1.55;text-align:left;color:var(--brand-yellow);background:transparent;border:0;border-bottom:2px dotted currentColor;padding:0;max-width:100%;overflow-wrap:anywhere}
+.editable:hover,.editable[aria-expanded=true] {color:white;border-bottom-style:solid}
+.send-arrow {width:46px;height:46px;flex:none;display:grid;place-items:center;background:var(--brand-yellow);color:#141310;border:2px solid #141310;border-radius:50%;transition:transform 140ms}
+.send-arrow:hover {transform:translateY(-2px)}
+.send-arrow:disabled {opacity:.4;transform:none}
+.quiet-note {max-width:380px;margin-right:56px;text-align:right}
+.alternatives {width:min(100%,460px);display:grid;gap:8px}
+.variant,.quick-reply {text-align:left;border:2px solid #141310;background:#f5f5f5;color:#141310;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:20px;line-height:1.4;font-weight:700}
+.variant strong {background:var(--brand-yellow)}
+.variant small {display:block;font-size:14px;font-weight:500;margin-top:6px}
+.variant.current {border-style:dashed}
+.variant:hover,.quick-reply:hover {background:var(--brand-yellow)}
+.quick-reply {max-width:85%}
+.scene-note {max-width:500px;text-align:center;align-self:center}
+.ending {display:flex;flex-direction:column;align-items:center;gap:14px}
+.ending small {font-weight:700;font-size:16px}
+.ending .dark {border:0;font-size:16px}
+.assembly {min-width:110px;display:flex;flex-wrap:wrap}
+.assembly .tile {background:none;border:0;color:var(--brand-yellow);padding:2px}
+.pieces {display:flex;justify-content:end;gap:6px;flex-wrap:wrap}
+.pieces .tile {padding:9px 13px;border:2px solid #141310}
+@media(max-width:720px){
+ .thread {width:100%;margin:0;flex:1}
+ .thread .conversation {flex:1;padding:20px 15px 24px;gap:18px;border:0;border-radius:0;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+ .thread-head>div {padding:7px 8px}
+ .thread-name h1 {font-size:18px}
+ .thread-name small {font-size:13px}
+ .conversation .pd-portrait-box {width:43px;height:43px}
+ .conversation .pd-msg-row {gap:10px}
+ .conversation .speech {max-width:calc(100% - 53px)}
+ .conversation .pd-bubble,.draft-bubble {padding:10px 12px;font-size:18px}
+ .conversation .translation {font-size:15px}
+ .editable {font-size:21px;min-height:40px}
+ .quick-reply {font-size:18px;max-width:92%}
+ .quiet-note {margin-right:0;max-width:90%}
+ .gesture {font-size:13px}
+}
+
+
+.time-cue {font-size:13px;text-align:center;color:var(--dark-gray);margin:0 0 16px}
+.editable.blank {min-width:44px}
+.alternatives {justify-items:end}
+.variant {width:fit-content;max-width:100%}
+.variant .translation,.variant small {max-width:340px}
+.conversation [hidden] {display:none!important}
+
+
 </style>
 </head>
 <body>
@@ -5621,13 +5710,12 @@ function shuffle(items) {
   }
   return a;
 }
-const fresh = () => ({ history: [], sent: false, w: 0, f: 0, done: false });
+const fresh = () => ({ history: [], w: 0, f: 0, done: false });
 let mode,
   unit,
   lesson,
   s,
   quiz,
-  help = null,
   word = null,
   query = '',
   timer,
@@ -5646,18 +5734,13 @@ const link = (path, label, cls = 'link') => `<a class="${cls}" href="#${path}">$
 const pressed = (b) => `aria-pressed="${!!b}"`;
 const icon = (k) => `<span class="pd-nav-icon" aria-hidden="true">${PD_ICONS[k]}</span>`;
 const getTurn = (i) => lesson.turns[i](s.history.slice(0, i));
-const pos = () => s.history.length - Number(s.sent);
-const current = () => getTurn(pos());
-// Fade familiar grammar independently. New vocabulary always gets a gloss.
-const showing = () =>
-  help ?? (s.sent ? !s.history[pos()].faded : !current().forms.every((x) => progress.seen[x.jp]));
+const current = () => getTurn(s.history.length);
 const reading = (x) =>
   unit.level === 'N5' && ROMAJI[x.reading]
     ? ROMAJI[x.reading] + ' · '
     : x.reading === x.jp
       ? ''
       : x.reading + ' · ';
-const vocabularyHelp = (x) => help === true || (help !== false && (!progress.words[x.jp] || showing()));
 const done = (id) => progress.sessions[id]?.completed;
 const nameFor = (id) =>
   progress.sessions[id]?.done ? 'Review chat' : progress.sessions[id] ? 'Resume chat' : 'Start chat';
@@ -5765,34 +5848,39 @@ function soundButton() {
 function tone(k) {
   if (!progress.muted) playClickTone(k);
 }
+let tokens = [],
+  picker = null,
+  menu = false,
+  inspected = -1;
+const sendIcon =
+  '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const sendButton = (act, disabled = false) =>
+  btn(
+    act,
+    sendIcon,
+    'send-arrow',
+    '',
+    'aria-label="Send reply" title="Send reply" ' + (disabled ? 'disabled' : ''),
+  );
 function header(title, sub) {
-  return `<header class="pd-chat-header"><div class="pd-chat-header-inner">
-    <div class="pd-chat-header-left">${link('learn', 'kotoba', 'pd-brand')}${link(mode === 'chat' ? 'learn' : 'practice', '← ' + (mode === 'chat' ? 'Learn' : 'Practice'), 'pd-back-link')}</div>
-    <div class="pd-chat-header-center"><h1 class="pd-chat-header-title">${title}</h1><p class="pd-chat-header-sub">${sub}</p></div>
-    <div class="tools">${soundButton()}</div></div></header>`;
-}
-const hud = (label, n, total) =>
-  `<div class="pd-lcd-top-hud"><div class="pd-lcd-hud-text">${label}</div><div class="pd-lcd-progress-track"><div class="pd-lcd-progress-fill" style="width:${(100 * n) / total}%"></div></div></div>`;
-let tokens = [];
-function message(line, who, mood, translate = true, rewind = -1) {
-  const jp = line.tokens
-    ? line.tokens
-        .map((t) => {
-          const i = tokens.push(t) - 1;
-          return btn(
-            'word',
-            t.jp,
-            'pd-token' + (word?.jp === t.jp ? ' is-inspected' : ''),
-            i,
-            `aria-label="${esc(t.jp)} · look up"`,
-          );
-        })
-        .join('')
-    : renderTokenizedJapanese(line.jp, word?.jp);
-  return `<div class="pd-msg-row ${who ? '' : 'is-player'}">${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
-    <div class="pd-bubble ${who ? '' : 'is-player'}"><span data-chat-line lang="ja">${jp}</span>
-    ${line.en ? (translate ? `<div class="translation">${line.en}</div>` : `<details class="translation"><summary>Translate</summary>${line.en}</details>`) : ''}
-    ${rewind >= 0 ? btn('rewind', '↶ Rewind', 'rewind', rewind) : ''}</div></div>`;
+  const back = mode === 'chat' ? 'learn' : 'practice';
+  return `<header class="thread-head"><div>
+   <a class="thread-back" href="#${back}" aria-label="Back to ${back}">←</a>
+   <div class="thread-name"><h1>${title}</h1><small>${sub}</small></div>
+   ${btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"')}
+   ${
+     menu
+       ? `<aside class="thread-menu">
+     ${soundButton()}
+     ${mode === 'chat' ? btn('translations', progress.hideEnglish ? 'Show translations' : 'Hide translations') + link('quiz/' + unit.id, 'Practice this topic') : link('chat/' + unit.id, 'Learn this topic')}
+     ${mode === 'chat' ? `<details><summary>Topic words</summary>${unit.teachVocab.vocabItems.map((x) => `<p><b>${x.chunk}</b> ${x.reading}<br>${x.gloss}</p>`).join('')}</details>` : ''}
+     ${mode === 'chat' && s.history.length ? btn('rewind', 'Change last reply', 'link', s.history.length - 1) : ''}
+     ${mode === 'chat' && s.done ? btn('restart', 'Play again') : ''}
+     ${link(back, 'All conversations')}
+   </aside>`
+       : ''
+   }
+ </div></header>`;
 }
 function inspector() {
   if (!word) return '';
@@ -5808,70 +5896,128 @@ function inspector() {
   const more = related.length
     ? `<div class="related">Also in ${related.map((c) => link('chat/' + c.u.id, c.l.title)).join(' · ')}</div>`
     : '';
-  return `<div class="lookup"><div><b lang="ja">${word.jp}</b>　${word.reading} ${unit.level === 'N5' ? ROMAJI[word.reading] || '' : ''}<br>${word.en} ${word.note || ''}${more}</div>${btn('close', '×', 'close', '', 'aria-label="Close definition"')}</div>`;
+  return `<div class="lookup"><div><b lang="ja">${word.jp}</b>　${word.reading} ${unit.level === 'N5' ? ROMAJI[word.reading] || '' : ''}<br>${word.en} ${word.note || ''}${more}</div>${btn('close', '×', 'close', '', 'aria-label="Close explanation"')}</div>`;
 }
-function screen(label, n, total, lines, hint) {
-  return `<section class="pd-lcd-chat-bezel" aria-label="Conversation">${hud(label, n, total)}
-    <div class="pd-lcd-messages" tabindex="0" aria-label="Chat history">${lines}</div>
-    ${inspector()}<div class="pd-lcd-feedback">${hint}</div></section>`;
-}
-function options(list, k, selected, title) {
-  return `<fieldset><legend>${title}</legend><div class="options">${list.map((x, i) => btn(k, `<b lang="ja">${x.jp}</b>${(k === 'w' ? vocabularyHelp(x) : showing()) ? `<small>${reading(x)}${x.en}</small>` : ''}`, 'piece', i, pressed(i === selected))).join('')}</div></fieldset>`;
-}
-function learnChat() {
-  if (s.done)
-    return finish(
-      'Conversation complete',
-      s.history
-        .map((h, i) => {
-          const x = exchange(getTurn(i), h.w, h.f).player;
-          return `<p><b lang="ja">${x.jp}</b><br>${x.en} ${btn('rewind', 'Try again', 'link', i)}</p>`;
+function message(line, who, mood, index = -1, why = '') {
+  let selected = false;
+  const jp = line.tokens
+    ? line.tokens
+        .map((t) => {
+          const i = tokens.push(t) - 1,
+            active = inspected === i;
+          if (active) selected = true;
+          return btn(
+            'word',
+            t.jp,
+            'pd-token' + (active ? ' is-inspected' : ''),
+            i,
+            `aria-label="${esc(t.jp)} · look up" aria-expanded="${active}"`,
+          );
         })
-        .join(''),
-    );
-  const i = pos(),
-    t = current(),
-    total = lesson.turns.length;
-  const needsForm = !s.sent && s.f === null;
-  const x = needsForm ? null : exchange(t, s.w, s.f);
-  let lines = '';
-  for (let j = 0; j <= i; j++) {
-    const a = getTurn(j),
-      h = s.history[j];
-    lines += message(a.incoming, lesson.character, 'expectant', j === i ? help !== false : true);
-    if (h) {
-      const e = exchange(a, h.w, h.f);
-      lines += message(e.player, null, null, true, j) + message(e.reaction, lesson.character, null, true);
-    }
-  }
-  const explain = showing()
-    ? 'Tap Japanese in the chat for its reading and meaning.'
-    : 'Try the pattern from memory. Show hints for the translation and explanation.';
-  const alternative = s.sent ? exchange(t, s.w, 1 - s.f).player : null;
-  const panel = s.sent
-    ? `<h2 class="pd-reply-heading">How it came across</h2>
-    <p class="pd-reply-context">${x.why}</p>
-    <div class="draft"><strong lang="ja">${t.words[s.w].jp}<mark>${t.forms[1 - s.f].jp}</mark></strong>${alternative.en}
-    <div>${btn('compare', 'Try this wording ↶')}</div></div><div class="actions">${btn('next', i === total - 1 ? 'Finish chat →' : 'Keep chatting →', 'pd-primary-pill')}${btn('rewind', '↶ Change my reply', 'link', i)}</div>`
-    : `<div class="composer-title"><h2 class="pd-reply-heading">${t.goal}</h2>${btn('help', showing() ? 'Hide hints' : 'Show hints', 'link', '', pressed(showing()))}</div>
-    ${options(t.words, 'w', s.w, 'Choose what to say')}${options(t.forms, 'f', s.f, 'Choose how to say it')}
-    <div class="draft" aria-live="polite"><strong lang="ja">${t.words[s.w].jp}<mark>${needsForm ? '＿＿' : t.forms[s.f].jp}</mark></strong>
-    ${needsForm ? '<p>Pick an ending to see how it changes your reply.</p>' : showing() ? `<div>${x.player.en}</div><p>${t.forms[s.f].note}</p>` : ''}</div>
-    <div class="actions">${btn('send', 'Send reply →', 'pd-primary-pill', '', needsForm ? 'disabled' : '')}${i ? btn('rewind', '↶ Previous reply', 'link', i - 1) : ''}</div>`;
+        .join('')
+    : renderTokenizedJapanese(line.jp, word?.jp);
+  const show = mode !== 'chat' || !progress.hideEnglish;
+  const translation = line.en && show ? `<div class="translation">${line.en}</div>` : '';
+  return `<div class="pd-msg-row ${who ? '' : 'is-player'}">
+   ${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
+   <div class="speech"><div class="pd-bubble ${who ? '' : 'is-player'}" ${index >= 0 ? `data-sent="${index}"` : ''}><span data-chat-line lang="ja">${jp}</span>${translation}</div>
+   ${selected ? `<div class="annotation">${inspector()}${!show ? line.en : ''}${why && why !== word.note ? `<p>${why}</p>` : ''}${index >= 0 ? btn('rewind', '↶ Change this reply', 'link', index) : ''}</div>` : ''}</div></div>`;
+}
+function thread(title, sub, lines, tail) {
   return (
-    header(lesson.title, unit.level + ' · ' + lesson.focus) +
-    `<main class="pd-chat-stage">${screen(lesson.who + ' · ' + (i + 1) + ' / ' + total, i + Number(s.sent), total, lines, s.sent ? 'You can rewind any of your replies to try another wording.' : explain)}
-    <section class="composer">${panel}<details class="reference"><summary>Words in this topic</summary><div class="gloss">${unit.teachVocab.vocabItems.map((v) => `<div><b>${v.chunk}</b>　${v.reading} · ${v.gloss}</div>`).join('')}</div></details></section></main>`
+    header(title, sub) +
+    `<main class="thread"><section class="pd-lcd-messages conversation" tabindex="0" aria-label="Conversation">
+ ${lines}<div class="thread-tail">${tail}</div></section></main>`
   );
 }
+function phrase(k, t) {
+  return btn(
+    'pick',
+    `<span lang="ja">${t.jp}</span>`,
+    'editable',
+    k,
+    `aria-label="Change ${t.jp}" aria-expanded="${picker === k}"`,
+  );
+}
+function draft(t) {
+  const w = t.words[s.w],
+    f = t.forms[s.f],
+    x = f ? exchange(t, s.w, s.f) : null;
+  const active = picker === 'w' ? w : f;
+  const list = picker === 'w' ? t.words : t.forms;
+  const hint = !s.history.length
+    ? 'Tap an underlined phrase to change your reply.'
+    : s.history.length === 1
+      ? 'Tap a sent reply to revisit it.'
+      : '';
+  const alternatives = picker
+    ? `<div class="alternatives" aria-label="Other wordings">${list
+        .map((piece, i) => {
+          if (s[picker] === i) return '';
+          const example =
+            picker === 'w' && !f
+              ? { tokens: [piece], en: piece.en }
+              : exchange(t, picker === 'w' ? i : s.w, picker === 'f' ? i : s.f).player;
+          return btn(
+            picker,
+            `<span lang="ja">${example.tokens.map((v, j) => ((picker === 'w') === (j === 0) ? `<strong>${v.jp}</strong>` : v.jp)).join('')}</span>
+     <span class="translation">${example.en}</span>
+     <small>${picker === 'w' ? (unit.level === 'N5' ? ROMAJI[piece.reading] || piece.reading : piece.reading) : reading(piece) + piece.note}</small>`,
+            'variant',
+            i,
+          );
+        })
+        .join('')}</div>`
+    : '';
+  const teach = f && (!progress.seen[f.jp] || justChanged);
+  const note = picker && active ? reading(active) + (active.note || active.en) : teach ? f.note : '';
+  return `<div class="outgoing">
+   ${hint && !picker ? `<small class="gesture">${hint}</small>` : ''}
+   <div class="compose-line"><div class="draft-bubble">
+     <div class="sentence">${phrase('w', w)}${f ? phrase('f', f) : btn('pick', '…', 'editable blank', 'f', 'aria-label="Choose an ending"')}</div>
+     ${!f ? `<div class="translation">${w.en} · Choose an ending</div>` : !progress.hideEnglish ? `<div class="translation" aria-live="polite">${x.player.en}</div>` : ''}
+   </div>${f ? sendButton('send') : ''}</div>
+   ${note ? `<p class="quiet-note">${note}</p>` : ''}${alternatives}
+ </div>`;
+}
+function incoming(t, i) {
+  const cue =
+    unit.id === 'n4-u2' && i === 1
+      ? 'The next morning'
+      : unit.id === 'n5-u1' && i === 1
+        ? 'A moment later'
+        : '';
+  const bubble = message(t.incoming, lesson.character, 'expectant');
+  return cue ? `<div data-beat><div class="time-cue">${cue}</div>${bubble}</div>` : bubble;
+}
+function learnChat() {
+  let lines = '';
+  for (let i = 0; i < s.history.length; i++) {
+    const t = getTurn(i),
+      h = s.history[i],
+      e = exchange(t, h.w, h.f);
+    lines +=
+      incoming(t, i) +
+      message(e.player, null, null, i, e.why) +
+      message(e.reaction, lesson.character, e.reaction.mood, -1, e.why);
+  }
+  let tail;
+  if (s.done) {
+    const next = UNITS[UNITS.indexOf(unit) + 1];
+    tail = `<div class="ending"><small>Conversation complete</small>${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('learn', 'All conversations →', 'dark')}</div>`;
+  } else {
+    const t = current();
+    lines += incoming(t, s.history.length);
+    tail = draft(t);
+  }
+  return thread(lesson.title, lesson.who + ' · ' + unit.level, lines, tail);
+}
 function finish(title, body) {
-  const next = UNITS[UNITS.indexOf(unit) + 1];
-  return (
-    header(lesson.title, unit.level + ' · ' + lesson.focus) +
-    `<main class="pd-complete-card"><h2>${title}</h2>${body}<div class="actions">
-    ${mode === 'chat' ? link('quiz/' + unit.id, 'Practice replies →', 'pd-primary-pill') : link('chat/' + unit.id, 'Open guided chat', 'dark')}
-    ${mode !== 'build' ? link('build/' + unit.id, 'Rebuild sentences') : link('quiz/' + unit.id, 'Practice replies')}
-    ${btn('restart', 'Play again')}${next ? link('chat/' + next.id, 'Next conversation →') : link('learn', 'All conversations')}</div></main>`
+  return thread(
+    title,
+    lesson.title,
+    `<div class="ending">${body}</div>`,
+    `<div class="ending">${link('practice', 'Back to practice →', 'dark')}${btn('restart', 'Play again')}</div>`,
   );
 }
 
@@ -5915,53 +6061,31 @@ function practice() {
     total = q.items.length,
     build = mode === 'build';
   if (q.done) return finish('Practice complete', `<p>${q.score} of ${total} on the first try.</p>`);
-  let lines = message(
-      build ? a.incoming : { jp: a.incoming },
-      build ? lesson.character : a.character,
-      'expectant',
-    ),
-    panel = '';
-  if (q.sent) {
-    lines += message(q.sent.player) + message(q.sent.reaction, build ? lesson.character : a.character);
-  }
-  if (build) {
+  const who = build ? lesson.character : a.character;
+  let lines =
+    `<div class="scene-note">${build ? a.player.en : a.promptContext}</div>` +
+    message(build ? a.incoming : { jp: a.incoming }, who, 'expectant');
+  if (q.sent)
+    lines +=
+      message(q.sent.player) +
+      message(q.sent.reaction, who) +
+      `<p class="scene-note feedback">${q.sent.why}</p>`;
+  let tail = '';
+  if (q.correct)
+    tail = `<div class="ending">${btn('check', q.i + 1 === total ? 'Finish practice →' : 'Next scene →', 'dark')}</div>`;
+  else if (build) {
     const tiles = (indices) => indices.map((i) => btn('tile', a.tiles[i], 'tile', i, 'lang="ja"')).join('');
-    panel = `<h2 class="pd-reply-heading">Rebuild the reply</h2><p class="pd-reply-context">${a.player.en}</p>
-      ${
-        q.correct
-          ? ''
-          : `<div class="tray" aria-label="Your sentence">${tiles(q.order) || 'Tap the pieces in order.'}</div>
-      <div class="actions">${tiles(a.tiles.map((_, i) => i).filter((i) => !q.order.includes(i)))}</div>
-      <p>${btn('reveal', q.reveal ? 'Hide answer' : 'Show answer')} ${q.reveal ? a.player.jp : ''}</p>`
-      }`;
+    tail = `<div class="outgoing"><small class="gesture">${q.miss ? 'Try a different order.' : 'Tap the pieces to reply.'}</small>
+     <div class="compose-line"><div class="draft-bubble assembly" aria-label="Your sentence">${tiles(q.order) || '…'}</div>${sendButton('check', q.order.length !== a.tiles.length)}</div>
+     <div class="pieces">${tiles(a.tiles.map((_, i) => i).filter((i) => !q.order.includes(i)))}</div>
+     <p>${btn('reveal', q.reveal ? 'Hide answer' : 'Show answer')} ${q.reveal ? a.player.jp : ''}</p></div>`;
   } else {
-    panel = `<h2 class="pd-reply-heading">${a.promptHeading}</h2><p class="pd-reply-context">${a.promptContext}</p><div class="pd-choice-list">
-      ${a.choices
-        .map((c, i) =>
-          btn(
-            'select',
-            `<span class="pd-choice-letter">${'ABCDE'[i]}</span><span class="pd-choice-jp" lang="ja">${c.jp}</span>`,
-            'pd-choice-card ' + (q.selected === i ? (q.correct ? 'is-correct' : 'is-selected') : ''),
-            i,
-            pressed(q.selected === i) + (q.correct ? ' disabled' : ''),
-          ),
-        )
-        .join('')}</div>`;
+    tail = `<div class="quick-replies"><small class="gesture">${a.promptHeading} · Tap to reply</small>
+    ${a.choices.map((c, i) => btn('select', `<span lang="ja">${c.jp}</span>`, 'quick-reply', i)).join('')}</div>`;
   }
-  const ready = build ? q.order.length === a.tiles.length : q.selected !== null;
-  panel += `<div class="actions">${btn('check', q.correct ? (q.i + 1 === total ? 'Finish practice →' : 'Next scene →') : 'Send reply →', 'pd-primary-pill', '', ready ? '' : 'disabled')}${link('chat/' + unit.id, 'Learn this topic')}</div>`;
-  const hint = q.sent
-    ? q.sent.why
-    : build && q.miss
-      ? 'That order doesn’t match the reply. Tap a piece to move it back and try again.'
-      : build
-        ? 'Tap a piece again to put it back.'
-        : 'Pick the reply that fits the situation.';
-  return (
-    header(build ? lesson.title : a.title, `Practice · ${unit.level} · ${q.i + 1} / ${total}`) +
-    `<main class="pd-chat-stage">${screen(build ? lesson.who : a.hud, q.i + Number(q.correct), total, lines, hint)}<section>${panel}</section></main>`
-  );
+  return thread(build ? lesson.title : a.title, `Practice · ${q.i + 1} / ${total}`, lines, tail);
 }
+
 function check() {
   const q = quiz,
     a = q.items[q.i];
@@ -5997,14 +6121,14 @@ function check() {
   word = null;
   tone(q.correct ? 'clear' : 'oops');
   render(q.sent ? 2 : 0);
-  bringChat();
 }
 
-// Reveal only newly added lines. The completed DOM restores tappable chunks.
-// Cancelling restores full text before any other interaction or navigation.
-let restore;
+// New lines appear in conversational order. Finishing an animation must never
+// advance the curriculum or lose a reply. The whole turn is saved before typing.
+let restore,
+  justChanged = false;
 function stop() {
-  clearInterval(timer);
+  clearTimeout(timer);
   restore?.();
   restore = null;
 }
@@ -6014,19 +6138,33 @@ function animate(n) {
     el,
     html: el.innerHTML,
     chars: Array.from(el.textContent),
-    row: el.closest('.pd-msg-row'),
+    row: el.closest('[data-beat]') || el.closest('.pd-msg-row'),
   }));
   if (!lines.length) return;
-  const box = app.querySelector('.pd-lcd-messages');
+  const box = app.querySelector('.conversation'),
+    tail = app.querySelector('.thread-tail'),
+    feedback = app.querySelector('.feedback');
+  let follow = true;
+  const track = () => {
+    follow = box.scrollHeight - box.clientHeight - box.scrollTop < 48;
+  };
+  const bottom = () => {
+    if (follow) box.scrollTop = box.scrollHeight;
+  };
   const finish = (l) => {
     l.row.hidden = false;
     l.el.removeAttribute('data-typing');
     l.el.innerHTML = l.html;
   };
   restore = () => {
+    box.removeEventListener('scroll', track);
     lines.forEach(finish);
-    box.scrollTop = box.scrollHeight;
+    tail.hidden = false;
+    if (feedback) feedback.hidden = false;
+    bottom();
   };
+  tail.hidden = true;
+  if (feedback) feedback.hidden = true;
   lines.forEach((l, i) => {
     l.row.hidden = i > 0;
     l.el.textContent = '';
@@ -6034,37 +6172,49 @@ function animate(n) {
   });
   let i = 0,
     j = 0;
-  timer = setInterval(() => {
+  bottom();
+  box.addEventListener('scroll', track);
+  function tick() {
     const l = lines[i];
     l.row.hidden = false;
     const c = l.chars[j++];
     l.el.textContent += c;
     if (c.trim()) tone('type');
+    let delay = 32;
     if (j === l.chars.length) {
       finish(l);
       j = 0;
-      if (++i === lines.length) {
-        clearInterval(timer);
-        restore = null;
+      i++;
+      if (i === lines.length) {
+        stop();
+        return;
       }
+      delay = i === 1 ? 240 : 720;
     }
-    box.scrollTop = box.scrollHeight;
-  }, 32);
+    bottom();
+    timer = setTimeout(tick, delay);
+  }
+  timer = setTimeout(tick, 32);
 }
-function bringChat() {
-  const el = app.querySelector('.pd-lcd-chat-bezel');
-  if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+function clearExtras() {
+  word = null;
+  inspected = -1;
+  picker = null;
+  menu = false;
 }
 function render(n = 0, preserve = false) {
   stop();
-  const before = app.querySelector('.pd-lcd-messages')?.scrollTop;
+  const before = app.querySelector('.conversation')?.scrollTop || 0;
   const focus = document.activeElement;
   tokens = [];
   app.innerHTML = !unit ? home() : mode === 'chat' ? learnChat() : practice();
   if (!unit) directory();
-  const box = app.querySelector('.pd-lcd-messages');
+  const box = app.querySelector('.conversation');
   animate(n);
-  if (box) box.scrollTop = preserve ? before : box.scrollHeight;
+  if (box) {
+    box.scrollTop = preserve ? before : box.scrollHeight;
+    if (word) app.querySelector('.lookup')?.scrollIntoView({ block: 'nearest' });
+  }
   if (preserve && focus?.dataset.act) {
     [...app.querySelectorAll('[data-act]')]
       .find((b) => b.dataset.act === focus.dataset.act && b.dataset.v === focus.dataset.v)
@@ -6074,20 +6224,29 @@ function render(n = 0, preserve = false) {
 function route() {
   const [path, id] = location.hash.slice(1).split('/');
   mode = path || 'learn';
-  word = null;
-  help = null;
+  clearExtras();
+  justChanged = false;
   unit = ['chat', 'quiz', 'build'].includes(mode) ? UNITS.find((u) => u.id === id) : null;
   if (unit) {
     lesson = LESSONS[id];
     progress.level = unit.level;
     s = progress.sessions[id] || fresh();
     if (mode === 'chat') {
+      // Older sessions stopped on a reaction and waited for “Keep chatting”.
+      if (s.sent) {
+        s.w = 0;
+        s.f = 0;
+        delete s.sent;
+      }
+      if (!('f' in s)) s.f = 0;
+      s.done = s.history.length === lesson.turns.length;
+      if (s.done) s.completed = true;
       progress.sessions[id] = s;
       progress.last = id;
     } else practiceSet();
     save();
   } else modeHome = mode === 'practice' ? 'practice' : 'learn';
-  render(unit && !(mode === 'chat' && (s.done || s.sent)) ? 1 : 0);
+  render(unit && !(mode === 'chat' && s.done) ? 1 : 0);
   window.scrollTo(0, 0);
 }
 app.addEventListener('input', (e) => {
@@ -6097,21 +6256,24 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && word) {
-    word = null;
+  if (e.key === 'Escape' && (word || menu || picker)) {
+    clearExtras();
     render(0, true);
   }
 });
 app.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act],[data-word],a,summary');
+  const b = e.target.closest('[data-act],[data-word],[data-sent],a,summary');
+  stop();
   if (!b) {
-    stop();
+    if (menu || picker || word) {
+      clearExtras();
+      render(0, true);
+    }
     return;
   }
   const act = b.dataset.act,
     v = b.dataset.v,
     k = Number(v);
-  stop();
   if (b.matches('a')) {
     tone('flip');
     return;
@@ -6120,14 +6282,23 @@ app.addEventListener('click', (e) => {
   if (b.dataset.word) {
     const key = b.dataset.word,
       x = LEXICON[key];
+    clearExtras();
     word = { jp: key, reading: x.r, en: x.m, note: x.n };
-    render(0, true);
+    app.querySelectorAll('.lookup').forEach((el) => el.remove());
+    b.closest('.speech').insertAdjacentHTML('beforeend', inspector());
+    app.querySelector('.lookup')?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (b.dataset.sent !== undefined) {
+    const token = b.querySelector('[data-act="word"]');
+    token?.click();
     return;
   }
   if (act === 'sound') {
     progress.muted = !progress.muted;
     save();
     tone('tap');
+    menu = false;
     render(0, true);
     return;
   }
@@ -6141,100 +6312,103 @@ app.addEventListener('click', (e) => {
     case 'filter':
       filter = v;
       break;
-    case 'word':
-      word = word?.jp === tokens[k].jp ? null : tokens[k];
+    case 'menu': {
+      const open = !menu;
+      clearExtras();
+      menu = open;
       render(0, true);
       return;
+    }
+    case 'translations':
+      progress.hideEnglish = !progress.hideEnglish;
+      save();
+      clearExtras();
+      render(0, true);
+      return;
+    case 'word': {
+      const open = inspected !== k;
+      clearExtras();
+      if (open) {
+        inspected = k;
+        word = tokens[k];
+      }
+      render(0, true);
+      return;
+    }
     case 'close':
-      word = null;
+      clearExtras();
       render(0, true);
       return;
-    case 'help':
-      help = !showing();
-      render(0, true);
+    case 'pick': {
+      const open = picker !== v;
+      clearExtras();
+      if (open) picker = v;
+      render();
       return;
+    }
     case 'w':
     case 'f':
       s[act] = k;
-      word = null;
-      save();
-      render(0, true);
-      return;
-    case 'send': {
-      if (s.sent || s.f === null) return;
-      const t = current(),
-        faded = !showing();
-      s.history.push({ w: s.w, f: s.f, faded });
-      s.sent = true;
-      word = null;
-      progress.seen[t.forms[s.f].jp] = true;
-      progress.words[t.words[s.w].jp] = true;
-      save();
-      render(2);
-      bringChat();
-      return;
-    }
-    case 'compare': {
-      if (!s.sent || s.done) return;
-      s.history.pop();
-      s.sent = false;
-      s.f = 1 - s.f;
-      help = true;
-      word = null;
+      justChanged = true;
+      clearExtras();
       save();
       render();
-      bringChat();
+      return;
+    case 'send': {
+      if (s.done || s.f === null) return;
+      const t = current();
+      s.history.push({ w: s.w, f: s.f });
+      progress.seen[t.forms[s.f].jp] = true;
+      progress.words[t.words[s.w].jp] = true;
+      s.done = s.history.length === lesson.turns.length;
+      if (s.done) s.completed = true;
+      s.w = 0;
+      // When the same construction returns, let the learner supply its ending.
+      s.f = !s.done && current().forms.some((form) => progress.seen[form.jp]) ? null : 0;
+      justChanged = false;
+      clearExtras();
+      save();
+      render(s.done ? 2 : 3);
       return;
     }
     case 'rewind': {
       const h = s.history[k];
       if (!h) return;
       s.history.length = k;
-      Object.assign(s, { sent: false, done: false, w: h.w, f: h.f });
-      word = null;
-      help = true;
+      Object.assign(s, { done: false, w: h.w, f: h.f });
+      clearExtras();
+      justChanged = true;
       save();
       render();
-      bringChat();
       return;
     }
-    case 'next':
-      if (!s.sent) return;
-      word = null;
-      help = null;
-      if (s.history.length === lesson.turns.length) {
-        s.done = true;
-        s.completed = true;
-        tone('clear');
-      } else Object.assign(s, { sent: false, w: 0, f: null });
-      save();
-      render(s.done ? 0 : 1);
-      if (s.done) window.scrollTo(0, 0);
-      else bringChat();
-      return;
     case 'restart':
       if (mode === 'chat') {
         s = progress.sessions[unit.id] = { ...fresh(), completed: s.completed };
         save();
       } else practiceSet();
-      word = null;
-      help = null;
+      clearExtras();
+      justChanged = false;
       render(1);
-      window.scrollTo(0, 0);
       return;
     case 'select':
-      if (!quiz.correct) quiz.selected = k;
-      render(0, true);
+      if (!quiz.correct) {
+        quiz.selected = k;
+        clearExtras();
+        check();
+      }
       return;
     case 'tile':
       quiz.order = quiz.order.includes(k) ? quiz.order.filter((i) => i !== k) : [...quiz.order, k];
-      render(0, true);
+      clearExtras();
+      render();
       return;
     case 'reveal':
       quiz.reveal = !quiz.reveal;
       if (quiz.reveal) quiz.miss = true;
       break;
     case 'check':
+      clearExtras();
       check();
       return;
     default:

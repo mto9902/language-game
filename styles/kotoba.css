@@ -1634,3 +1634,92 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .related {margin-top:6px;font-size:15px}
 .related a {display:inline-block;padding:4px 0}
 .pd-bubble [data-chat-line] {line-height:1.6}
+
+/* One conversation, following the original Playdate yellow header, reflective
+   LCD dot pattern, pixel portraits, and black outgoing speech bubbles. */
+.thread-head {background:var(--hero-yellow);border-bottom:2px solid #141310;color:#141310}
+.thread-head>div {max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;position:relative;padding:10px 14px;gap:12px}
+.thread-name {text-align:center}
+.thread-name h1 {font-size:22px;line-height:1.25;letter-spacing:-.025em;margin:0}
+.thread-name small {font-size:14px;font-weight:600}
+.thread-back,.thread-more {width:44px;height:44px;display:grid;place-items:center;flex:none;border:0;border-radius:50%;background:transparent;font-size:26px;font-weight:800}
+.thread-more {font-size:17px;letter-spacing:1px}
+.thread-back:hover,.thread-more:hover {background:#0001}
+.thread-menu {position:absolute;right:12px;top:calc(100% - 6px);background:white;border:2px solid #141310;border-radius:12px;box-shadow:0 6px 18px #0002;z-index:3;padding:8px;display:grid;width:min(290px,90vw);max-height:70dvh;overflow:auto}
+.thread-menu :is(.sound,.link,summary) {text-align:left;text-decoration:none;font-size:16px;border:0;border-radius:6px;padding:11px 12px}
+.thread-menu :is(.sound,.link,summary):hover {background:var(--brand-yellow);color:#141310}
+.thread-menu p {margin:10px 12px;font-size:14px}
+#app:has(.thread) {height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.thread {margin:24px auto;max-width:720px;width:calc(100% - 40px);min-height:0;display:flex;flex-direction:column}
+.thread .conversation {
+  box-sizing:border-box;flex:0 1 auto;position:relative;
+  max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;
+  background-color:var(--lcd-paper);background-image:radial-gradient(#0001 1px,transparent 0);background-size:3px 3px;
+  border:3px solid #141310;border-radius:14px;padding:28px;gap:22px;scrollbar-width:thin;
+}
+.conversation>* {flex-shrink:0}
+.conversation .pd-msg-row {align-items:start;gap:14px}
+.conversation .pd-portrait-box {width:56px;height:56px}
+.conversation .speech {min-width:0;max-width:78%}
+.conversation .pd-bubble {max-width:100%;font-size:21px;line-height:1.45;cursor:default;padding:12px 16px}
+.conversation .pd-bubble:not(.is-player)::after {top:16px;bottom:auto}
+.conversation .pd-bubble[data-sent] {cursor:pointer}
+.conversation .pd-token {border-bottom:0;border-radius:3px;padding:0;line-height:inherit}
+.conversation .pd-bubble [data-chat-line] {line-height:1.45}
+.conversation .translation {display:block;font-size:16px;line-height:1.4;font-weight:500;margin-top:5px}
+.conversation .annotation {margin-top:8px;max-width:440px;line-height:1.45;font-size:15px}
+.conversation .annotation p {margin:8px 0}
+.conversation .lookup {margin-top:8px}
+.thread-tail {padding-top:6px}
+.outgoing,.quick-replies {display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.gesture,.scene-note,.quiet-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
+.gesture {text-align:right}
+.compose-line {display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;width:100%}
+.draft-bubble {max-width:calc(100% - 56px);padding:12px 16px 14px;border:2px solid #141310;background:#141310;color:white;border-radius:14px 14px 4px 14px;overflow-wrap:anywhere}
+.sentence {display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
+.editable {font-size:24px;font-weight:800;line-height:1.55;text-align:left;color:var(--brand-yellow);background:transparent;border:0;border-bottom:2px dotted currentColor;padding:0;max-width:100%;overflow-wrap:anywhere}
+.editable:hover,.editable[aria-expanded=true] {color:white;border-bottom-style:solid}
+.send-arrow {width:46px;height:46px;flex:none;display:grid;place-items:center;background:var(--brand-yellow);color:#141310;border:2px solid #141310;border-radius:50%;transition:transform 140ms}
+.send-arrow:hover {transform:translateY(-2px)}
+.send-arrow:disabled {opacity:.4;transform:none}
+.quiet-note {max-width:380px;margin-right:56px;text-align:right}
+.alternatives {width:min(100%,460px);display:grid;gap:8px}
+.variant,.quick-reply {text-align:left;border:2px solid #141310;background:#f5f5f5;color:#141310;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:20px;line-height:1.4;font-weight:700}
+.variant strong {background:var(--brand-yellow)}
+.variant small {display:block;font-size:14px;font-weight:500;margin-top:6px}
+.variant.current {border-style:dashed}
+.variant:hover,.quick-reply:hover {background:var(--brand-yellow)}
+.quick-reply {max-width:85%}
+.scene-note {max-width:500px;text-align:center;align-self:center}
+.ending {display:flex;flex-direction:column;align-items:center;gap:14px}
+.ending small {font-weight:700;font-size:16px}
+.ending .dark {border:0;font-size:16px}
+.assembly {min-width:110px;display:flex;flex-wrap:wrap}
+.assembly .tile {background:none;border:0;color:var(--brand-yellow);padding:2px}
+.pieces {display:flex;justify-content:end;gap:6px;flex-wrap:wrap}
+.pieces .tile {padding:9px 13px;border:2px solid #141310}
+@media(max-width:720px){
+ .thread {width:100%;margin:0;flex:1}
+ .thread .conversation {flex:1;padding:20px 15px 24px;gap:18px;border:0;border-radius:0;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+ .thread-head>div {padding:7px 8px}
+ .thread-name h1 {font-size:18px}
+ .thread-name small {font-size:13px}
+ .conversation .pd-portrait-box {width:43px;height:43px}
+ .conversation .pd-msg-row {gap:10px}
+ .conversation .speech {max-width:calc(100% - 53px)}
+ .conversation .pd-bubble,.draft-bubble {padding:10px 12px;font-size:18px}
+ .conversation .translation {font-size:15px}
+ .editable {font-size:21px;min-height:40px}
+ .quick-reply {font-size:18px;max-width:92%}
+ .quiet-note {margin-right:0;max-width:90%}
+ .gesture {font-size:13px}
+}
+
+
+.time-cue {font-size:13px;text-align:center;color:var(--dark-gray);margin:0 0 16px}
+.editable.blank {min-width:44px}
+.alternatives {justify-items:end}
+.variant {width:fit-content;max-width:100%}
+.variant .translation,.variant small {max-width:340px}
+.conversation [hidden] {display:none!important}
+
