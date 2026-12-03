@@ -67,7 +67,11 @@ function go(hash) {
   handlers.hashchange();
 }
 function click(act, v = '') {
-  const target = { dataset: { act, v: String(v) }, matches: () => false, closest: () => target };
+  const target = {
+    dataset: { act, v: String(v) },
+    matches: () => false,
+    closest: (selector) => (selector.includes('[data-act]') ? target : null),
+  };
   handlers.click({ target });
 }
 start();
@@ -156,3 +160,42 @@ for (const u of UNITS) {
   }
 }
 console.log('Resume, rewind, comparison, completion, reconstruction and quiz retries passed.');
+
+// A word hover adds an overlay while leaving the transcript markup alone.
+go('chat/n2-u2');
+let popup = null;
+const conversationBeforeHover = root.innerHTML;
+context.document.documentElement = { clientWidth: 390, clientHeight: 844 };
+context.document.createElement = () => ({
+  style: {},
+  offsetWidth: 130,
+  offsetHeight: 60,
+  setAttribute() {},
+  addEventListener() {},
+  contains() {
+    return false;
+  },
+  remove() {
+    popup = null;
+  },
+});
+const anchor = {
+  dataset: { token: '0' },
+  classList: { add() {}, remove() {} },
+  setAttribute() {},
+  removeAttribute() {},
+  getBoundingClientRect: () => ({ top: 84, bottom: 110, left: 22, width: 55 }),
+  closest(selector) {
+    if (selector === '.speech') return { append: (element) => (popup = element) };
+    if (selector === '.thread') return { getBoundingClientRect: () => ({ top: 60 }) };
+    return this;
+  },
+};
+handlers.pointerover({ target: anchor, pointerType: 'mouse' });
+assert.match(popup.innerHTML, /こうしょうが/);
+assert.match(popup.innerHTML, /the negotiations/);
+assert.equal(popup.style.top, '117px');
+assert.equal(root.innerHTML, conversationBeforeHover);
+handlers.keydown({ key: 'Escape' });
+assert.equal(popup, null);
+console.log('Word hover preserves the chat layout and stays clear of the header.');

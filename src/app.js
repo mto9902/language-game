@@ -45,7 +45,6 @@ let mode,
   lesson,
   s,
   quiz,
-  word = null,
   query = '',
   timer,
   modeHome = 'learn',
@@ -172,8 +171,7 @@ function tone(k) {
   if (!progress.muted) playClickTone(k);
 }
 let tokens = [],
-  menu = false,
-  inspected = -1;
+  menu = false;
 const sendIcon =
   '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const sendButton = (act, disabled = false) =>
@@ -204,46 +202,134 @@ function header(title, sub) {
    }
  </div></header>`;
 }
-function inspector() {
-  if (!word) return '';
-  const key = word.jp.replace(/[！？、。]/g, '');
+let wordPopup = null;
+let dismissTimer;
+const wordAnchor = '[data-token], [data-word]';
+
+function closeWord() {
+  clearTimeout(dismissTimer);
+  if (!wordPopup) return;
+  wordPopup.anchor.classList.remove('is-inspected');
+  wordPopup.anchor.removeAttribute('aria-describedby');
+  wordPopup.anchor.removeAttribute('aria-expanded');
+  wordPopup.panel.remove();
+  wordPopup = null;
+}
+
+function positionWord() {
+  if (!wordPopup) return;
+  const { anchor, panel } = wordPopup;
+  const bounds = anchor.getBoundingClientRect();
+  const room = 8;
+  const viewport = document.documentElement;
+  const topEdge = (anchor.closest('.thread')?.getBoundingClientRect().top ?? 0) + room;
+  const aboveTop = bounds.top - panel.offsetHeight - 7;
+  const belowTop = bounds.bottom + 7;
+  const top = aboveTop >= topEdge ? aboveTop : belowTop;
+  const left = bounds.left + (bounds.width - panel.offsetWidth) / 2;
+  panel.style.left = `${Math.max(room, Math.min(left, viewport.clientWidth - panel.offsetWidth - room))}px`;
+  panel.style.top = `${Math.max(topEdge, Math.min(top, viewport.clientHeight - panel.offsetHeight - room))}px`;
+}
+
+function wordDetails({ term, line, why }) {
+  const key = term.jp.replace(/[！？、。]/g, '');
   const related =
     key.length < 2
       ? []
       : catalog.filter(
-          (c) =>
-            c.u !== unit &&
-            [...c.words, ...c.grammar, ...c.vocab].some((t) => t.jp.replace(/[！？、。]/g, '') === key),
+          (entry) =>
+            entry.u !== unit &&
+            [...entry.words, ...entry.grammar, ...entry.vocab].some(
+              (item) => item.jp.replace(/[！？、。]/g, '') === key,
+            ),
         );
-  const more = related.length
-    ? `<div class="related">Also in ${related.map((c) => link('chat/' + c.u.id, c.l.title)).join(' · ')}</div>`
-    : '';
-  return `<div class="lookup"><div><b lang="ja">${word.jp}</b>　${word.reading} ${unit.level === 'N5' ? ROMAJI[word.reading] || '' : ''}<br>${word.en} ${word.note || ''}${more}</div>${btn('close', '×', 'close', '', 'aria-label="Close explanation"')}</div>`;
+  const notes = [
+    ...new Set([mode === 'chat' && progress.hideEnglish ? line?.en : '', term.note, why].filter(Boolean)),
+  ];
+  if (!notes.length && !related.length) return '';
+  return `<details><summary>More</summary>${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
+    ${related.length ? `<div class="related">Also in ${related.map((entry) => link('chat/' + entry.u.id, entry.l.title)).join(' · ')}</div>` : ''}
+  </details>`;
 }
+
+function showWord(anchor, pinned = false) {
+  clearTimeout(dismissTimer);
+  if (wordPopup?.anchor === anchor && wordPopup.pinned === pinned) return;
+  const entry = anchor.dataset.word ? LEXICON[anchor.dataset.word] : null;
+  const info = entry
+    ? { term: { jp: anchor.dataset.word, reading: entry.r, en: entry.m, note: entry.n } }
+    : tokens[Number(anchor.dataset.token)];
+  if (!info) return;
+  const { term, index } = info;
+  closeWord();
+  const panel = document.createElement('div');
+  panel.className = 'word-popup';
+  panel.id = 'word-popup';
+  panel.setAttribute('role', pinned ? 'group' : 'tooltip');
+  if (pinned) panel.setAttribute('aria-label', 'Word details');
+  const roman = unit.level === 'N5' && ROMAJI[term.reading];
+  panel.innerHTML = `<div class="word-reading"><span lang="ja">${esc(term.reading)}</span>${roman ? ` <small>${esc(roman)}</small>` : ''}</div>
+    <div class="word-meaning">${esc(term.en)}</div>
+    ${pinned ? wordDetails(info) : ''}
+    ${pinned && index >= 0 ? btn('rewind', '↶ Change reply', 'link word-rewind', index) : ''}`;
+  anchor.closest('.speech').append(panel);
+  anchor.classList.add('is-inspected');
+  anchor.setAttribute('aria-describedby', panel.id);
+  if (pinned) anchor.setAttribute('aria-expanded', 'true');
+  wordPopup = { anchor, panel, pinned };
+  positionWord();
+  panel.addEventListener('toggle', positionWord, true);
+}
+
+function inWordPopup(target) {
+  return !!wordPopup && !!target && (wordPopup.anchor.contains(target) || wordPopup.panel.contains(target));
+}
+
+app.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  if (inWordPopup(e.target)) clearTimeout(dismissTimer);
+  if (wordPopup?.pinned) return;
+  const anchor = e.target.closest(wordAnchor);
+  if (anchor) showWord(anchor);
+});
+app.addEventListener('pointerout', (e) => {
+  if (e.pointerType !== 'mouse' || wordPopup?.pinned) return;
+  if (inWordPopup(e.target) && !inWordPopup(e.relatedTarget)) {
+    dismissTimer = setTimeout(closeWord, 110);
+  }
+});
+app.addEventListener('focusin', (e) => {
+  const anchor = e.target.closest(wordAnchor);
+  if (anchor?.matches(':focus-visible') && wordPopup?.anchor !== anchor) showWord(anchor);
+});
+app.addEventListener('focusout', (e) => {
+  if (inWordPopup(e.target) && !inWordPopup(e.relatedTarget) && !wordPopup.pinned) closeWord();
+});
+window.addEventListener(
+  'scroll',
+  (e) => {
+    if (wordPopup && (e.target === window || !wordPopup.panel.contains(e.target))) closeWord();
+  },
+  true,
+);
+window.addEventListener('resize', closeWord);
+
 function message(line, who, mood, index = -1, why = '') {
-  let selected = false;
   const jp = line.tokens
     ? line.tokens
-        .map((t) => {
-          const i = tokens.push(t) - 1,
-            active = inspected === i;
-          if (active) selected = true;
-          return btn(
-            'word',
-            t.jp,
-            'pd-token' + (active ? ' is-inspected' : ''),
-            i,
-            `aria-label="${esc(t.jp)} · look up" aria-expanded="${active}"`,
-          );
+        .map((term) => {
+          const id = tokens.push({ term, line, index, why }) - 1;
+          return `<button class="pd-token" data-token="${id}" aria-label="${esc(term.jp)} · look up">${term.jp}</button>`;
         })
         .join('')
-    : renderTokenizedJapanese(line.jp, word?.jp);
+    : renderTokenizedJapanese(line.jp);
   const show = mode !== 'chat' || !progress.hideEnglish;
   const translation = line.en && show ? `<div class="translation">${line.en}</div>` : '';
   return `<div class="pd-msg-row ${who ? '' : 'is-player'}">
-   ${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
-   <div class="speech"><div class="pd-bubble ${who ? '' : 'is-player'}" ${index >= 0 ? `data-sent="${index}"` : ''}><span data-chat-line lang="ja">${jp}</span>${translation}</div>
-   ${selected ? `<div class="annotation">${inspector()}${!show ? line.en : ''}${why && why !== word.note ? `<p>${why}</p>` : ''}${index >= 0 ? btn('rewind', '↶ Change this reply', 'link', index) : ''}</div>` : ''}</div></div>`;
+    ${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
+    <div class="speech"><div class="pd-bubble ${who ? '' : 'is-player'}" ${index >= 0 ? `data-sent="${index}"` : ''}>
+      <span data-chat-line lang="ja">${jp}</span>${translation}
+    </div></div></div>`;
 }
 function thread(title, sub, lines, tail) {
   return (
@@ -325,11 +411,8 @@ function appendReply(button, turn, option, index) {
   // The header and earlier messages stay mounted, including the scroll area.
   const origin = button.getBoundingClientRect();
   const initialColor = getComputedStyle(button).backgroundColor;
-  app.querySelectorAll('.annotation, .thread-menu').forEach((entry) => entry.remove());
-  app.querySelectorAll('.pd-token.is-inspected, .thread-more[aria-expanded="true"]').forEach((entry) => {
-    entry.classList.remove('is-inspected');
-    entry.setAttribute('aria-expanded', 'false');
-  });
+  app.querySelector('.thread-menu')?.remove();
+  app.querySelector('.thread-more')?.setAttribute('aria-expanded', 'false');
 
   const sent = sentMessages(turn, option, index);
   const next = s.done ? '' : incoming(current(), index + 1);
@@ -396,7 +479,7 @@ function practiceSet() {
 }
 function resetQuestion() {
   Object.assign(quiz, { selected: null, order: [], sent: null, miss: false, correct: false, reveal: false });
-  word = null;
+  closeWord();
 }
 function practice() {
   const q = quiz,
@@ -461,7 +544,7 @@ function check() {
   }
   if (!q.correct) q.miss = true;
   else if (!q.miss) q.score++;
-  word = null;
+  closeWord();
   tone(q.correct ? 'clear' : 'oops');
   render(q.sent ? 2 : 0);
 }
@@ -503,8 +586,10 @@ function animate(n, continuing = false) {
   };
   const finish = (l) => {
     l.row.hidden = false;
-    l.el.removeAttribute('data-typing');
-    l.el.innerHTML = l.html;
+    if (l.el.hasAttribute('data-typing')) {
+      l.el.removeAttribute('data-typing');
+      l.el.innerHTML = l.html;
+    }
   };
   restore = () => {
     box.removeEventListener('scroll', track);
@@ -559,11 +644,11 @@ function animate(n, continuing = false) {
   timer = setTimeout(tick, continuing ? 240 : 32);
 }
 function clearExtras() {
-  word = null;
-  inspected = -1;
+  closeWord();
   menu = false;
 }
 function render(n = 0, preserve = false) {
+  closeWord();
   stop();
   const before = app.querySelector('.conversation')?.scrollTop || 0;
   const focus = document.activeElement;
@@ -574,7 +659,6 @@ function render(n = 0, preserve = false) {
   animate(n);
   if (box) {
     box.scrollTop = preserve ? before : box.scrollHeight;
-    if (word) app.querySelector('.lookup')?.scrollIntoView({ block: 'nearest' });
   }
   if (preserve && focus?.dataset.act) {
     [...app.querySelectorAll('[data-act]')]
@@ -613,15 +697,30 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && (word || menu)) {
+  if (e.key !== 'Escape') return;
+  if (wordPopup) {
+    const { anchor, panel } = wordPopup;
+    if (panel.contains(document.activeElement)) anchor.focus({ preventScroll: true });
+    closeWord();
+  } else if (menu) {
     clearExtras();
     render(0, true);
   }
 });
 app.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act],[data-word],[data-sent],a,summary');
+  const anchor = e.target.closest(wordAnchor) ?? e.target.closest('[data-sent]')?.querySelector(wordAnchor);
+  if (anchor) {
+    const open = !(wordPopup?.anchor === anchor && wordPopup.pinned);
+    if (open) {
+      showWord(anchor, true);
+      if (e.detail === 0) wordPopup?.panel.querySelector('summary, button')?.focus({ preventScroll: true });
+    } else closeWord();
+    return;
+  }
+  const b = e.target.closest('[data-act],a,summary');
+  if (!inWordPopup(e.target)) closeWord();
   if (!b) {
-    if (menu || word) {
+    if (menu) {
       clearExtras();
       render(0, true);
     }
@@ -636,21 +735,6 @@ app.addEventListener('click', (e) => {
     return;
   }
   if (b.matches('summary')) return;
-  if (b.dataset.word) {
-    const key = b.dataset.word,
-      x = LEXICON[key];
-    clearExtras();
-    word = { jp: key, reading: x.r, en: x.m, note: x.n };
-    app.querySelectorAll('.lookup').forEach((el) => el.remove());
-    b.closest('.speech').insertAdjacentHTML('beforeend', inspector());
-    app.querySelector('.lookup')?.scrollIntoView({ block: 'nearest' });
-    return;
-  }
-  if (b.dataset.sent !== undefined) {
-    const token = b.querySelector('[data-act="word"]');
-    token?.click();
-    return;
-  }
   if (act === 'sound') {
     progress.muted = !progress.muted;
     save();
@@ -679,20 +763,6 @@ app.addEventListener('click', (e) => {
     case 'translations':
       progress.hideEnglish = !progress.hideEnglish;
       save();
-      clearExtras();
-      render(0, true);
-      return;
-    case 'word': {
-      const open = inspected !== k;
-      clearExtras();
-      if (open) {
-        inspected = k;
-        word = tokens[k];
-      }
-      render(0, true);
-      return;
-    }
-    case 'close':
       clearExtras();
       render(0, true);
       return;

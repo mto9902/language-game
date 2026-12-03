@@ -1533,8 +1533,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .modes,.actions,.topic-title,.composer-title,.finder,.filters,.tools {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .modes .active {background:var(--text);color:white}
 .modes .active .pd-nav-icon {filter:brightness(0) invert(1)}
-.sound,.link,.close,.rewind {border:0;background:transparent;font-size:15px;font-weight:700;padding:6px 0}
-.link,.rewind,summary {text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sound,.link {border:0;background:transparent;font-size:15px;font-weight:700;padding:6px 0}
+.link,summary {text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .link:hover,summary:hover {color:var(--purple)}
 .sound {border:1.5px solid currentColor;padding:7px 13px;border-radius:30px}
 .tools {justify-content:flex-end}
@@ -1566,9 +1566,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 button.pd-token {font:inherit;color:inherit;background:transparent;border:0;border-bottom:2px dotted #14131066;max-width:100%;text-align:left}
 button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yellow);color:#141310}
 .pd-bubble.is-player .translation summary:hover {color:var(--brand-yellow)}
-.rewind {color:white;font-size:13px}
-.lookup {background:var(--brand-yellow);color:#141310;border:2px solid #141310;border-radius:7px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:start;line-height:1.5}
-.close {font-size:24px;padding:0 5px}
 .pd-lcd-feedback {font-size:15px}
 .composer-title {margin-bottom:18px;gap:6px}
 .composer-title h2 {font-size:30px;margin:0}
@@ -1667,9 +1664,6 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .conversation .pd-token {border-bottom:0;border-radius:3px;padding:0;line-height:inherit}
 .conversation .pd-bubble [data-chat-line] {line-height:1.45}
 .conversation .translation {display:block;font-size:16px;line-height:1.4;font-weight:500;margin-top:5px}
-.conversation .annotation {margin-top:8px;max-width:440px;line-height:1.45;font-size:15px}
-.conversation .annotation p {margin:8px 0}
-.conversation .lookup {margin-top:8px}
 .thread-tail {padding-top:6px}
 .outgoing,.quick-replies {display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .gesture,.scene-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
@@ -1740,4 +1734,31 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
     to {opacity:1; transform:translateY(0); visibility:visible}
   }
 }
+
+
+/* A word's reading and gloss float over the transcript. */
+.word-popup {
+  position:fixed;
+  z-index:1100;
+  width:max-content;
+  max-width:min(235px, calc(100vw - 16px));
+  max-height:calc(100dvh - 16px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:8px 12px;
+  border:2px solid var(--lcd-ink);
+  border-radius:10px;
+  background:var(--brand-yellow);
+  color:var(--lcd-ink);
+  box-shadow:0 3px 8px #14131026;
+  font-size:14px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.word-reading {font-size:16px;font-weight:800}
+.word-reading small {font-size:12px;font-weight:600}
+.word-meaning {margin-top:3px}
+.word-popup details,.word-popup .word-rewind {margin-top:6px;font-size:13px}
+.word-popup p {margin:6px 0}
+.word-popup .related {font-size:13px}
 
