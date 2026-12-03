@@ -57,36 +57,43 @@ const ask = [
 ];
 const drinks = [tea, coffee];
 const cake = ['いちご/-/strawberry', 'チョコ/ちょこ/chocolate'];
+// These turns introduce words using a fixed construction.
+function chooseWord(makeTurn, prompt, form = 0) {
+  return (history) => ({ ...makeTurn(history), replyFocus: { prompt, form } });
+}
 const lesson = (title, who, character, focus, turns) => ({ title, who, character, focus, turns });
 export const LESSONS = {
   'n5-u1': lesson('At Mika’s café', 'Mika', 'mika', 'がいい · でいい · をください', [
-    () =>
-      turn(
-        'いらっしゃい！/いらっしゃい/welcome ' +
-          coffee +
-          ' と/-/and ' +
-          tea +
-          ' どっち/どっち/which_one がいい？/がいい/do_you_prefer|Welcome! Coffee or black tea? Which would you like?',
-        'Pick a drink',
-        drinks,
-        choices,
-        (x, w, f) => [
-          choose(x, f),
-          f
-            ? '本当に/ほんとうに/really それでいい？/それでいい/is_that_okay|Are you sure that’s what you want?'
-            : `${drinks[w]} だね！/だね/it_is すぐ/-/right_away 用意するね。/よういするね/I’ll_get_it|${w ? 'Coffee' : 'Tea'} it is! I’ll get it for you.`,
-          f ? 'unimpressed' : 'happy',
-          f
-            ? 'Mika offered you a choice. でいい made her wonder if you wanted something else.'
-            : 'がいい tells Mika which drink you prefer. Try でいい and see how she takes it.',
-        ],
-      ),
+    chooseWord(
+      () =>
+        turn(
+          'いらっしゃい！/いらっしゃい/welcome ' +
+            coffee +
+            ' と/-/and ' +
+            tea +
+            ' どっち/どっち/which_one がいい？/がいい/do_you_prefer|Welcome! Coffee or black tea? Which would you like?',
+          'Pick a drink',
+          drinks,
+          choices,
+          (x, w, f) => [
+            choose(x, f),
+            f
+              ? '本当に/ほんとうに/really それでいい？/それでいい/is_that_okay|Are you sure that’s what you want?'
+              : `${drinks[w]} だね！/だね/it_is すぐ/-/right_away 用意するね。/よういするね/I’ll_get_it|${w ? 'Coffee' : 'Tea'} it is! I’ll get it for you.`,
+            f ? 'unimpressed' : 'happy',
+            f
+              ? 'Mika offered you a choice. でいい made her wonder if you wanted something else.'
+              : 'がいい tells Mika which drink you prefer. Try でいい and see how she takes it.',
+          ],
+        ),
+      'What would you like to drink?',
+    ),
     (h) => {
       const first = h[0].w,
         other = 1 - first;
       return turn(
         `ごめん！/ごめん/sorry ${drinks[first]} がない。/がない/we’re_out ${drinks[other]} ならあるよ。/ならあるよ/we_do_have|Sorry, we’re out of ${first ? 'coffee' : 'tea'}! We do have ${other ? 'coffee' : 'tea'}.`,
-        'Choose a backup',
+        'Reply to Mika’s backup offer.',
         [drinks[other], water],
         [
           [
@@ -112,7 +119,7 @@ export const LESSONS = {
     () =>
       turn(
         'ほかに/-/anything_else 注文する？/ちゅうもんする/want_to_order おすすめ/おすすめ/house_specialty もあるよ。/もあるよ/we_also_have|Anything else to order? We have a house special too.',
-        'Ask for something',
+        'Make a polite request.',
         ['メニュー/めにゅー/the_menu', 'おすすめ/-/the_house_specialty', water],
         ask,
         (x, w, f) => [
@@ -131,7 +138,7 @@ export const LESSONS = {
     () =>
       turn(
         'ケーキ/けーき/cake は/-/as_for いちご/-/strawberry と/-/and チョコ/ちょこ/chocolate があるよ。/があるよ/we_have|We have strawberry and chocolate cake.',
-        'Choose a cake',
+        'Tell Mika which cake you’d like.',
         cake,
         choices,
         (x, w, f) => [
@@ -263,7 +270,7 @@ export const LESSONS = {
     () =>
       pair(
         '鍵/かぎ/key の場所と/のばしょと/the_location_and 予約した/よやくした/reserved 席の番号、/せきのばんごう/seat_number 覚えてる？/おぼえてる/do_you_remember|Remember where the key is and which seats we booked?',
-        'Tell Ken what’s on the note',
+        'Tell Ken where to find the information.',
         '鍵の場所/かぎのばしょ/the_key_location',
         '席の番号/せきのばんごう/the_seat_number',
         [
@@ -284,7 +291,7 @@ export const LESSONS = {
     () =>
       pair(
         'お会計/おかいけい/the_bill だよ。/だよ/it’s_time どうしたの？/どうしたの/what_happened|Time to pay. What happened?',
-        'Explain what you forgot',
+        'Say what you forgot. ちゃった adds a sense of “oops.”',
         '財布/さいふ/my_wallet',
         'カード/かーど/my_card',
         [
@@ -300,26 +307,30 @@ export const LESSONS = {
           '私が/わたしが/I 立て替えるよ。/たてかえるよ/will_cover_it|I’ll cover you for now.',
         ],
       ),
-    () =>
-      pair(
-        '帰りは/かえりは/on_the_way_home 大丈夫だった？/だいじょうぶだった/was_it_okay|Did you get home okay?',
-        'Tell her what you missed',
-        '終電/しゅうでん/the_last_train',
-        'バス/ばす/the_bus',
-        [
-          'を逃してしまった/をのがしてしまった/unfortunately_missed',
-          'Unfortunately I missed @.',
-          '逃す → 逃して + しまった. The full form also carries regret.',
-          '大変だったね。/たいへんだったね/that_was_rough|That sounds rough.',
-        ],
-        [
-          'を逃しちゃった/をのがしちゃった/missed_it',
-          'I went and missed @!',
-          'てしまった shortens to ちゃった in casual speech. The event stays the same.',
-          'えっ！/えっ/what タクシー/たくしー/taxi で帰った？/でかえった/did_you_go_home_by|Oh no! Did you take a taxi?',
-          'shocked',
-        ],
-      ),
+    chooseWord(
+      () =>
+        pair(
+          '帰りは/かえりは/on_the_way_home 大丈夫だった？/だいじょうぶだった/was_it_okay|Did you get home okay?',
+          'Tell her what you missed',
+          '終電/しゅうでん/the_last_train',
+          'バス/ばす/the_bus',
+          [
+            'を逃してしまった/をのがしてしまった/unfortunately_missed',
+            'Unfortunately I missed @.',
+            '逃す → 逃して + しまった. The full form also carries regret.',
+            '大変だったね。/たいへんだったね/that_was_rough|That sounds rough.',
+          ],
+          [
+            'を逃しちゃった/をのがしちゃった/missed_it',
+            'I went and missed @!',
+            'てしまった shortens to ちゃった in casual speech. The event stays the same.',
+            'えっ！/えっ/what タクシー/たくしー/taxi で帰った？/でかえった/did_you_go_home_by|Oh no! Did you take a taxi?',
+            'shocked',
+          ],
+        ),
+      'What did you miss?',
+      1,
+    ),
     () =>
       pair(
         '昨日の/きのうの/yesterday’s 飲み物と/のみものと/drinks_and ケーキ/けーき/cake はまだある？/はまだある/is_there_any_left|Any drinks or cake left from yesterday?',

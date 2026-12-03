@@ -39,6 +39,6 @@ Recorded from live inspection on 2026-12-02 (1440×900 desktop viewport).
 
 The Learn and Practice directory keeps the blue split feature, yellow action and level tabs from the [Playdate developer page](https://play.date/dev/). A sample message replaces the old three-part checklist. The selected level stays visible and the search field covers every level.
 
-The conversation uses the yellow header from [Playdate game detail](https://play.date/games/chess-500/) and the existing Kotoba dotted LCD, black speech bubbles and pixel portraits. A single conversation column holds incoming messages, editable replies and optional explanations. The black draft bubble uses yellow underlines for editable text and one yellow send arrow. At 720px and below the conversation fills the viewport. The existing Roobert fallback stack remains in use.
+The conversation uses the yellow header from [Playdate game detail](https://play.date/games/chess-500/) and the existing Kotoba dotted LCD, black speech bubbles and pixel portraits. A single conversation column holds incoming messages, suggested replies and optional explanations. Suggested replies use the shape of the outgoing speech bubble and the yellow hover state. The words or endings being compared are bold. At 720px and below the conversation fills the viewport. The existing Roobert fallback stack remains in use.
 
 Dialogue uses short synthesized square-wave typing sounds, with a mute control and reduced-motion support. No voice assets are loaded.

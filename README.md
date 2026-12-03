@@ -2,7 +2,7 @@
 
 [Open Kotoba](https://kotoba-blush.vercel.app/) or [start at Mika’s café](https://kotoba-blush.vercel.app/#chat/n5-u1).
 
-Learn combines vocabulary, grammar and character reactions in 10 authored Japanese conversations across JLPT N5–N1. Tap a phrase for its reading and meaning. Tap either underlined part of your outgoing bubble to try different wording. Send with the arrow. The character reacts and continues automatically. Tap a sent reply to see its effect or rewind. The three-dot menu contains sound, translations and topic words. Beginner conversations include romanized readings. Familiar grammar hints can fade while new words stay translated.
+Learn combines vocabulary, grammar and character reactions in 10 authored Japanese conversations across JLPT N5–N1. Tap a phrase for its reading and meaning. Tap a suggested reply to send it. Each turn changes a word or an ending so you can see what it does to the meaning. The character reacts and continues automatically. Tap a sent reply to see the explanation or rewind. The three-dot menu contains sound, translations and topic words.
 
 Practice lets you tap a reply directly in the original 32 multiple-choice scenes and a sentence reconstruction exercise. Progress and sound preferences are saved in this browser. The chats use optional typing sounds and no speech.
 

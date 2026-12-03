@@ -1672,23 +1672,15 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .conversation .lookup {margin-top:8px}
 .thread-tail {padding-top:6px}
 .outgoing,.quick-replies {display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.gesture,.scene-note,.quiet-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
+.gesture,.scene-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
 .gesture {text-align:right}
 .compose-line {display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;width:100%}
 .draft-bubble {max-width:calc(100% - 56px);padding:12px 16px 14px;border:2px solid #141310;background:#141310;color:white;border-radius:14px 14px 4px 14px;overflow-wrap:anywhere}
-.sentence {display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
-.editable {font-size:24px;font-weight:800;line-height:1.55;text-align:left;color:var(--brand-yellow);background:transparent;border:0;border-bottom:2px dotted currentColor;padding:0;max-width:100%;overflow-wrap:anywhere}
-.editable:hover,.editable[aria-expanded=true] {color:white;border-bottom-style:solid}
 .send-arrow {width:46px;height:46px;flex:none;display:grid;place-items:center;background:var(--brand-yellow);color:#141310;border:2px solid #141310;border-radius:50%;transition:transform 140ms}
 .send-arrow:hover {transform:translateY(-2px)}
 .send-arrow:disabled {opacity:.4;transform:none}
-.quiet-note {max-width:380px;margin-right:56px;text-align:right}
-.alternatives {width:min(100%,460px);display:grid;gap:8px}
-.variant,.quick-reply {text-align:left;border:2px solid #141310;background:#f5f5f5;color:#141310;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:20px;line-height:1.4;font-weight:700}
-.variant strong {background:var(--brand-yellow)}
-.variant small {display:block;font-size:14px;font-weight:500;margin-top:6px}
-.variant.current {border-style:dashed}
-.variant:hover,.quick-reply:hover {background:var(--brand-yellow)}
+.quick-reply {text-align:left;border:2px solid #141310;background:#f5f5f5;color:#141310;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:20px;line-height:1.4;font-weight:700}
+.quick-reply:hover {background:var(--brand-yellow)}
 .quick-reply {max-width:85%}
 .scene-note {max-width:500px;text-align:center;align-self:center}
 .ending {display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -1709,17 +1701,24 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
  .conversation .speech {max-width:calc(100% - 53px)}
  .conversation .pd-bubble,.draft-bubble {padding:10px 12px;font-size:18px}
  .conversation .translation {font-size:15px}
- .editable {font-size:21px;min-height:40px}
  .quick-reply {font-size:18px;max-width:92%}
- .quiet-note {margin-right:0;max-width:90%}
  .gesture {font-size:13px}
 }
 
 
 .time-cue {font-size:13px;text-align:center;color:var(--dark-gray);margin:0 0 16px}
-.editable.blank {min-width:44px}
-.alternatives {justify-items:end}
-.variant {width:fit-content;max-width:100%}
-.variant .translation,.variant small {max-width:340px}
 .conversation [hidden] {display:none!important}
 
+
+/* Suggested replies use the same silhouette as outgoing messages. */
+.reply-prompt {
+  max-width: 380px;
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-align: right;
+}
+.guided-reply > span[lang="ja"] {font-weight:500}
+.guided-reply strong {font-weight:800}
+.guided-replies .gesture {margin-top:1px}

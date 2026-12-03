@@ -1988,23 +1988,15 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .conversation .lookup {margin-top:8px}
 .thread-tail {padding-top:6px}
 .outgoing,.quick-replies {display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.gesture,.scene-note,.quiet-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
+.gesture,.scene-note {font-size:14px;line-height:1.5;font-weight:500;color:var(--screen-black);margin:0}
 .gesture {text-align:right}
 .compose-line {display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;width:100%}
 .draft-bubble {max-width:calc(100% - 56px);padding:12px 16px 14px;border:2px solid #141310;background:#141310;color:white;border-radius:14px 14px 4px 14px;overflow-wrap:anywhere}
-.sentence {display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
-.editable {font-size:24px;font-weight:800;line-height:1.55;text-align:left;color:var(--brand-yellow);background:transparent;border:0;border-bottom:2px dotted currentColor;padding:0;max-width:100%;overflow-wrap:anywhere}
-.editable:hover,.editable[aria-expanded=true] {color:white;border-bottom-style:solid}
 .send-arrow {width:46px;height:46px;flex:none;display:grid;place-items:center;background:var(--brand-yellow);color:#141310;border:2px solid #141310;border-radius:50%;transition:transform 140ms}
 .send-arrow:hover {transform:translateY(-2px)}
 .send-arrow:disabled {opacity:.4;transform:none}
-.quiet-note {max-width:380px;margin-right:56px;text-align:right}
-.alternatives {width:min(100%,460px);display:grid;gap:8px}
-.variant,.quick-reply {text-align:left;border:2px solid #141310;background:#f5f5f5;color:#141310;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:20px;line-height:1.4;font-weight:700}
-.variant strong {background:var(--brand-yellow)}
-.variant small {display:block;font-size:14px;font-weight:500;margin-top:6px}
-.variant.current {border-style:dashed}
-.variant:hover,.quick-reply:hover {background:var(--brand-yellow)}
+.quick-reply {text-align:left;border:2px solid #141310;background:#f5f5f5;color:#141310;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:20px;line-height:1.4;font-weight:700}
+.quick-reply:hover {background:var(--brand-yellow)}
 .quick-reply {max-width:85%}
 .scene-note {max-width:500px;text-align:center;align-self:center}
 .ending {display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -2025,20 +2017,27 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
  .conversation .speech {max-width:calc(100% - 53px)}
  .conversation .pd-bubble,.draft-bubble {padding:10px 12px;font-size:18px}
  .conversation .translation {font-size:15px}
- .editable {font-size:21px;min-height:40px}
  .quick-reply {font-size:18px;max-width:92%}
- .quiet-note {margin-right:0;max-width:90%}
  .gesture {font-size:13px}
 }
 
 
 .time-cue {font-size:13px;text-align:center;color:var(--dark-gray);margin:0 0 16px}
-.editable.blank {min-width:44px}
-.alternatives {justify-items:end}
-.variant {width:fit-content;max-width:100%}
-.variant .translation,.variant small {max-width:340px}
 .conversation [hidden] {display:none!important}
 
+
+/* Suggested replies use the same silhouette as outgoing messages. */
+.reply-prompt {
+  max-width: 380px;
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-align: right;
+}
+.guided-reply > span[lang="ja"] {font-weight:500}
+.guided-reply strong {font-weight:800}
+.guided-replies .gesture {margin-top:1px}
 
 </style>
 </head>
@@ -4923,36 +4922,43 @@ const ask = [
 ];
 const drinks = [tea, coffee];
 const cake = ['いちご/-/strawberry', 'チョコ/ちょこ/chocolate'];
+// These turns introduce words using a fixed construction.
+function chooseWord(makeTurn, prompt, form = 0) {
+  return (history) => ({ ...makeTurn(history), replyFocus: { prompt, form } });
+}
 const lesson = (title, who, character, focus, turns) => ({ title, who, character, focus, turns });
 const LESSONS = {
   'n5-u1': lesson('At Mika’s café', 'Mika', 'mika', 'がいい · でいい · をください', [
-    () =>
-      turn(
-        'いらっしゃい！/いらっしゃい/welcome ' +
-          coffee +
-          ' と/-/and ' +
-          tea +
-          ' どっち/どっち/which_one がいい？/がいい/do_you_prefer|Welcome! Coffee or black tea? Which would you like?',
-        'Pick a drink',
-        drinks,
-        choices,
-        (x, w, f) => [
-          choose(x, f),
-          f
-            ? '本当に/ほんとうに/really それでいい？/それでいい/is_that_okay|Are you sure that’s what you want?'
-            : `${drinks[w]} だね！/だね/it_is すぐ/-/right_away 用意するね。/よういするね/I’ll_get_it|${w ? 'Coffee' : 'Tea'} it is! I’ll get it for you.`,
-          f ? 'unimpressed' : 'happy',
-          f
-            ? 'Mika offered you a choice. でいい made her wonder if you wanted something else.'
-            : 'がいい tells Mika which drink you prefer. Try でいい and see how she takes it.',
-        ],
-      ),
+    chooseWord(
+      () =>
+        turn(
+          'いらっしゃい！/いらっしゃい/welcome ' +
+            coffee +
+            ' と/-/and ' +
+            tea +
+            ' どっち/どっち/which_one がいい？/がいい/do_you_prefer|Welcome! Coffee or black tea? Which would you like?',
+          'Pick a drink',
+          drinks,
+          choices,
+          (x, w, f) => [
+            choose(x, f),
+            f
+              ? '本当に/ほんとうに/really それでいい？/それでいい/is_that_okay|Are you sure that’s what you want?'
+              : `${drinks[w]} だね！/だね/it_is すぐ/-/right_away 用意するね。/よういするね/I’ll_get_it|${w ? 'Coffee' : 'Tea'} it is! I’ll get it for you.`,
+            f ? 'unimpressed' : 'happy',
+            f
+              ? 'Mika offered you a choice. でいい made her wonder if you wanted something else.'
+              : 'がいい tells Mika which drink you prefer. Try でいい and see how she takes it.',
+          ],
+        ),
+      'What would you like to drink?',
+    ),
     (h) => {
       const first = h[0].w,
         other = 1 - first;
       return turn(
         `ごめん！/ごめん/sorry ${drinks[first]} がない。/がない/we’re_out ${drinks[other]} ならあるよ。/ならあるよ/we_do_have|Sorry, we’re out of ${first ? 'coffee' : 'tea'}! We do have ${other ? 'coffee' : 'tea'}.`,
-        'Choose a backup',
+        'Reply to Mika’s backup offer.',
         [drinks[other], water],
         [
           [
@@ -4978,7 +4984,7 @@ const LESSONS = {
     () =>
       turn(
         'ほかに/-/anything_else 注文する？/ちゅうもんする/want_to_order おすすめ/おすすめ/house_specialty もあるよ。/もあるよ/we_also_have|Anything else to order? We have a house special too.',
-        'Ask for something',
+        'Make a polite request.',
         ['メニュー/めにゅー/the_menu', 'おすすめ/-/the_house_specialty', water],
         ask,
         (x, w, f) => [
@@ -4997,7 +5003,7 @@ const LESSONS = {
     () =>
       turn(
         'ケーキ/けーき/cake は/-/as_for いちご/-/strawberry と/-/and チョコ/ちょこ/chocolate があるよ。/があるよ/we_have|We have strawberry and chocolate cake.',
-        'Choose a cake',
+        'Tell Mika which cake you’d like.',
         cake,
         choices,
         (x, w, f) => [
@@ -5129,7 +5135,7 @@ const LESSONS = {
     () =>
       pair(
         '鍵/かぎ/key の場所と/のばしょと/the_location_and 予約した/よやくした/reserved 席の番号、/せきのばんごう/seat_number 覚えてる？/おぼえてる/do_you_remember|Remember where the key is and which seats we booked?',
-        'Tell Ken what’s on the note',
+        'Tell Ken where to find the information.',
         '鍵の場所/かぎのばしょ/the_key_location',
         '席の番号/せきのばんごう/the_seat_number',
         [
@@ -5150,7 +5156,7 @@ const LESSONS = {
     () =>
       pair(
         'お会計/おかいけい/the_bill だよ。/だよ/it’s_time どうしたの？/どうしたの/what_happened|Time to pay. What happened?',
-        'Explain what you forgot',
+        'Say what you forgot. ちゃった adds a sense of “oops.”',
         '財布/さいふ/my_wallet',
         'カード/かーど/my_card',
         [
@@ -5166,26 +5172,30 @@ const LESSONS = {
           '私が/わたしが/I 立て替えるよ。/たてかえるよ/will_cover_it|I’ll cover you for now.',
         ],
       ),
-    () =>
-      pair(
-        '帰りは/かえりは/on_the_way_home 大丈夫だった？/だいじょうぶだった/was_it_okay|Did you get home okay?',
-        'Tell her what you missed',
-        '終電/しゅうでん/the_last_train',
-        'バス/ばす/the_bus',
-        [
-          'を逃してしまった/をのがしてしまった/unfortunately_missed',
-          'Unfortunately I missed @.',
-          '逃す → 逃して + しまった. The full form also carries regret.',
-          '大変だったね。/たいへんだったね/that_was_rough|That sounds rough.',
-        ],
-        [
-          'を逃しちゃった/をのがしちゃった/missed_it',
-          'I went and missed @!',
-          'てしまった shortens to ちゃった in casual speech. The event stays the same.',
-          'えっ！/えっ/what タクシー/たくしー/taxi で帰った？/でかえった/did_you_go_home_by|Oh no! Did you take a taxi?',
-          'shocked',
-        ],
-      ),
+    chooseWord(
+      () =>
+        pair(
+          '帰りは/かえりは/on_the_way_home 大丈夫だった？/だいじょうぶだった/was_it_okay|Did you get home okay?',
+          'Tell her what you missed',
+          '終電/しゅうでん/the_last_train',
+          'バス/ばす/the_bus',
+          [
+            'を逃してしまった/をのがしてしまった/unfortunately_missed',
+            'Unfortunately I missed @.',
+            '逃す → 逃して + しまった. The full form also carries regret.',
+            '大変だったね。/たいへんだったね/that_was_rough|That sounds rough.',
+          ],
+          [
+            'を逃しちゃった/をのがしちゃった/missed_it',
+            'I went and missed @!',
+            'てしまった shortens to ちゃった in casual speech. The event stays the same.',
+            'えっ！/えっ/what タクシー/たくしー/taxi で帰った？/でかえった/did_you_go_home_by|Oh no! Did you take a taxi?',
+            'shocked',
+          ],
+        ),
+      'What did you miss?',
+      1,
+    ),
     () =>
       pair(
         '昨日の/きのうの/yesterday’s 飲み物と/のみものと/drinks_and ケーキ/けーき/cake はまだある？/はまだある/is_there_any_left|Any drinks or cake left from yesterday?',
@@ -5693,8 +5703,6 @@ const progress = {
   level: old.selectedLevel || 'N5',
   sessions: {},
   practice: {},
-  seen: {},
-  words: {},
   ...read('kotoba_chat_v3'),
 };
 function save() {
@@ -5710,7 +5718,7 @@ function shuffle(items) {
   }
   return a;
 }
-const fresh = () => ({ history: [], w: 0, f: 0, done: false });
+const fresh = () => ({ history: [], done: false });
 let mode,
   unit,
   lesson,
@@ -5735,12 +5743,6 @@ const pressed = (b) => `aria-pressed="${!!b}"`;
 const icon = (k) => `<span class="pd-nav-icon" aria-hidden="true">${PD_ICONS[k]}</span>`;
 const getTurn = (i) => lesson.turns[i](s.history.slice(0, i));
 const current = () => getTurn(s.history.length);
-const reading = (x) =>
-  unit.level === 'N5' && ROMAJI[x.reading]
-    ? ROMAJI[x.reading] + ' · '
-    : x.reading === x.jp
-      ? ''
-      : x.reading + ' · ';
 const done = (id) => progress.sessions[id]?.completed;
 const nameFor = (id) =>
   progress.sessions[id]?.done ? 'Review chat' : progress.sessions[id] ? 'Resume chat' : 'Start chat';
@@ -5849,7 +5851,6 @@ function tone(k) {
   if (!progress.muted) playClickTone(k);
 }
 let tokens = [],
-  picker = null,
   menu = false,
   inspected = -1;
 const sendIcon =
@@ -5930,55 +5931,36 @@ function thread(title, sub, lines, tail) {
  ${lines}<div class="thread-tail">${tail}</div></section></main>`
   );
 }
-function phrase(k, t) {
-  return btn(
-    'pick',
-    `<span lang="ja">${t.jp}</span>`,
-    'editable',
-    k,
-    `aria-label="Change ${t.jp}" aria-expanded="${picker === k}"`,
-  );
+// Give each turn one decision. The reply options keep the other part fixed.
+function replyOptions(turn) {
+  if (turn.replyFocus) {
+    const form = s.retry?.f ?? turn.replyFocus.form;
+    return turn.words.map((_, w) => ({ w, f: form }));
+  }
+  return turn.forms.map((_, f) => ({ w: s.retry?.w ?? 0, f }));
 }
-function draft(t) {
-  const w = t.words[s.w],
-    f = t.forms[s.f],
-    x = f ? exchange(t, s.w, s.f) : null;
-  const active = picker === 'w' ? w : f;
-  const list = picker === 'w' ? t.words : t.forms;
-  const hint = !s.history.length
-    ? 'Tap an underlined phrase to change your reply.'
-    : s.history.length === 1
-      ? 'Tap a sent reply to revisit it.'
-      : '';
-  const alternatives = picker
-    ? `<div class="alternatives" aria-label="Other wordings">${list
-        .map((piece, i) => {
-          if (s[picker] === i) return '';
-          const example =
-            picker === 'w' && !f
-              ? { tokens: [piece], en: piece.en }
-              : exchange(t, picker === 'w' ? i : s.w, picker === 'f' ? i : s.f).player;
-          return btn(
-            picker,
-            `<span lang="ja">${example.tokens.map((v, j) => ((picker === 'w') === (j === 0) ? `<strong>${v.jp}</strong>` : v.jp)).join('')}</span>
-     <span class="translation">${example.en}</span>
-     <small>${picker === 'w' ? (unit.level === 'N5' ? ROMAJI[piece.reading] || piece.reading : piece.reading) : reading(piece) + piece.note}</small>`,
-            'variant',
-            i,
-          );
-        })
-        .join('')}</div>`
-    : '';
-  const teach = f && (!progress.seen[f.jp] || justChanged);
-  const note = picker && active ? reading(active) + (active.note || active.en) : teach ? f.note : '';
-  return `<div class="outgoing">
-   ${hint && !picker ? `<small class="gesture">${hint}</small>` : ''}
-   <div class="compose-line"><div class="draft-bubble">
-     <div class="sentence">${phrase('w', w)}${f ? phrase('f', f) : btn('pick', '…', 'editable blank', 'f', 'aria-label="Choose an ending"')}</div>
-     ${!f ? `<div class="translation">${w.en} · Choose an ending</div>` : !progress.hideEnglish ? `<div class="translation" aria-live="polite">${x.player.en}</div>` : ''}
-   </div>${f ? sendButton('send') : ''}</div>
-   ${note ? `<p class="quiet-note">${note}</p>` : ''}${alternatives}
- </div>`;
+function guidedReplies(turn) {
+  const options = replyOptions(turn);
+  const focus = turn.replyFocus ? 0 : 1;
+  const prompt = turn.replyFocus?.prompt ?? turn.goal;
+  return `<div class="quick-replies guided-replies" role="group" aria-label="${esc(prompt)}">
+    <p class="reply-prompt">${esc(prompt)}</p>
+    ${options
+      .map(({ w, f }, i) => {
+        const { player } = exchange(turn, w, f);
+        const japanese = player.tokens
+          .map(({ jp }, j) => (j === focus ? `<strong>${jp}</strong>` : jp))
+          .join('');
+        return btn(
+          'reply',
+          `<span lang="ja">${japanese}</span>${progress.hideEnglish ? '' : `<span class="translation">${player.en}</span>`}`,
+          'quick-reply guided-reply',
+          i,
+        );
+      })
+      .join('')}
+    ${s.history.length === 0 ? '<small class="gesture">Tap a reply to send it.</small>' : ''}
+  </div>`;
 }
 function incoming(t, i) {
   const cue =
@@ -6008,7 +5990,7 @@ function learnChat() {
   } else {
     const t = current();
     lines += incoming(t, s.history.length);
-    tail = draft(t);
+    tail = guidedReplies(t);
   }
   return thread(lesson.title, lesson.who + ' · ' + unit.level, lines, tail);
 }
@@ -6125,8 +6107,7 @@ function check() {
 
 // New lines appear in conversational order. Finishing an animation must never
 // advance the curriculum or lose a reply. The whole turn is saved before typing.
-let restore,
-  justChanged = false;
+let restore;
 function stop() {
   clearTimeout(timer);
   restore?.();
@@ -6189,17 +6170,16 @@ function animate(n) {
         stop();
         return;
       }
-      delay = i === 1 ? 240 : 720;
+      delay = mode === 'chat' ? 950 : i === 1 ? 240 : 720;
     }
     bottom();
     timer = setTimeout(tick, delay);
   }
-  timer = setTimeout(tick, 32);
+  timer = setTimeout(tick, mode === 'chat' && n > 1 ? 240 : 32);
 }
 function clearExtras() {
   word = null;
   inspected = -1;
-  picker = null;
   menu = false;
 }
 function render(n = 0, preserve = false) {
@@ -6225,20 +6205,16 @@ function route() {
   const [path, id] = location.hash.slice(1).split('/');
   mode = path || 'learn';
   clearExtras();
-  justChanged = false;
   unit = ['chat', 'quiz', 'build'].includes(mode) ? UNITS.find((u) => u.id === id) : null;
   if (unit) {
     lesson = LESSONS[id];
     progress.level = unit.level;
     s = progress.sessions[id] || fresh();
     if (mode === 'chat') {
-      // Older sessions stopped on a reaction and waited for “Keep chatting”.
-      if (s.sent) {
-        s.w = 0;
-        s.f = 0;
-        delete s.sent;
-      }
-      if (!('f' in s)) s.f = 0;
+      // Keep sent messages from the previous composer. Drop its unsent picks.
+      delete s.w;
+      delete s.f;
+      delete s.sent;
       s.done = s.history.length === lesson.turns.length;
       if (s.done) s.completed = true;
       progress.sessions[id] = s;
@@ -6256,7 +6232,7 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && (word || menu || picker)) {
+  if (e.key === 'Escape' && (word || menu)) {
     clearExtras();
     render(0, true);
   }
@@ -6265,7 +6241,7 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act],[data-word],[data-sent],a,summary');
   stop();
   if (!b) {
-    if (menu || picker || word) {
+    if (menu || word) {
       clearExtras();
       render(0, true);
     }
@@ -6339,45 +6315,26 @@ app.addEventListener('click', (e) => {
       clearExtras();
       render(0, true);
       return;
-    case 'pick': {
-      const open = picker !== v;
-      clearExtras();
-      if (open) picker = v;
-      render();
-      return;
-    }
-    case 'w':
-    case 'f':
-      s[act] = k;
-      justChanged = true;
-      clearExtras();
-      save();
-      render();
-      return;
-    case 'send': {
-      if (s.done || s.f === null) return;
-      const t = current();
-      s.history.push({ w: s.w, f: s.f });
-      progress.seen[t.forms[s.f].jp] = true;
-      progress.words[t.words[s.w].jp] = true;
+    case 'reply': {
+      if (s.done) return;
+      const option = replyOptions(current())[k];
+      if (!option) return;
+      s.history.push(option);
       s.done = s.history.length === lesson.turns.length;
       if (s.done) s.completed = true;
-      s.w = 0;
-      // When the same construction returns, let the learner supply its ending.
-      s.f = !s.done && current().forms.some((form) => progress.seen[form.jp]) ? null : 0;
-      justChanged = false;
+      delete s.retry;
       clearExtras();
       save();
-      render(s.done ? 2 : 3);
+      render(s.done ? 1 : 2);
       return;
     }
     case 'rewind': {
       const h = s.history[k];
       if (!h) return;
       s.history.length = k;
-      Object.assign(s, { done: false, w: h.w, f: h.f });
+      s.done = false;
+      s.retry = h;
       clearExtras();
-      justChanged = true;
       save();
       render();
       return;
@@ -6388,7 +6345,6 @@ app.addEventListener('click', (e) => {
         save();
       } else practiceSet();
       clearExtras();
-      justChanged = false;
       render(1);
       return;
     case 'select':

@@ -72,28 +72,36 @@ function click(act, v = '') {
 }
 start();
 assert.match(nodes['#featured'].innerHTML, /Mika/);
+// An old draft picked the card. Only sent messages should carry over.
+storage.set('kotoba_chat_v3', JSON.stringify({ sessions: { 'n4-u2': { history: [], w: 1, f: 1 } } }));
+start();
+go('chat/n4-u2');
+assert.doesNotMatch(
+  root.innerHTML,
+  /Keep chatting|Try this wording|How it came across|pd-chat-stage|send-arrow|data-act="pick"/,
+);
+assert.match(root.innerHTML, /財布<strong>を忘れた<\/strong>/);
+assert.match(root.innerHTML, /財布<strong>を忘れちゃった<\/strong>/);
+click('reply', 1);
+assert.match(root.innerHTML, /What did you miss/);
+assert.match(root.innerHTML, /<strong>終電<\/strong>を逃しちゃった/);
+assert.match(root.innerHTML, /<strong>バス<\/strong>を逃しちゃった/);
+start();
+assert.match(root.innerHTML, /What did you miss/);
+click('reply', 1);
+assert.match(root.innerHTML, /I went and missed the bus!/);
+click('rewind', 0);
+assert.match(root.innerHTML, /Say what you forgot/);
 go('chat/n5-u1');
-assert.doesNotMatch(root.innerHTML, /Keep chatting|Try this wording|How it came across|pd-chat-stage/);
-click('pick', 'w');
-assert.match(root.innerHTML, /Other wordings/);
-click('w', 1);
-click('f', 1);
-click('send');
+click('reply', 1);
 assert.match(root.innerHTML, /out of coffee/);
-assert.match(root.innerHTML, /Choose an ending/);
 start();
 assert.match(root.innerHTML, /out of coffee/);
 click('menu');
 assert.match(root.innerHTML, /Change last reply/);
 click('rewind', 0);
-click('w', 0);
-click('f', 0);
-click('send');
+click('reply', 0);
 assert.match(root.innerHTML, /out of tea/);
-click('pick', 'w');
-assert.match(root.innerHTML, /mizu/);
-click('pick', 'f');
-assert.match(root.innerHTML, /Other wordings/);
 // Restore progress from the former two-column UI, paused after a reply.
 storage.set(
   'kotoba_chat_v3',
@@ -105,9 +113,7 @@ for (const u of UNITS) {
   go('chat/' + u.id);
   if (u.id === 'n5-u1') click('rewind', 0);
   for (let i = 0; i < LESSONS[u.id].turns.length; i++) {
-    click('w', 1);
-    click('f', i % 2);
-    click('send');
+    click('reply', i % 2);
     assert.match(root.innerHTML, /data-sent=/);
   }
   assert.match(root.innerHTML, /Conversation complete/);

@@ -24,8 +24,6 @@ const progress = {
   level: old.selectedLevel || 'N5',
   sessions: {},
   practice: {},
-  seen: {},
-  words: {},
   ...read('kotoba_chat_v3'),
 };
 function save() {
@@ -41,7 +39,7 @@ function shuffle(items) {
   }
   return a;
 }
-const fresh = () => ({ history: [], w: 0, f: 0, done: false });
+const fresh = () => ({ history: [], done: false });
 let mode,
   unit,
   lesson,
@@ -66,12 +64,6 @@ const pressed = (b) => `aria-pressed="${!!b}"`;
 const icon = (k) => `<span class="pd-nav-icon" aria-hidden="true">${PD_ICONS[k]}</span>`;
 const getTurn = (i) => lesson.turns[i](s.history.slice(0, i));
 const current = () => getTurn(s.history.length);
-const reading = (x) =>
-  unit.level === 'N5' && ROMAJI[x.reading]
-    ? ROMAJI[x.reading] + ' · '
-    : x.reading === x.jp
-      ? ''
-      : x.reading + ' · ';
 const done = (id) => progress.sessions[id]?.completed;
 const nameFor = (id) =>
   progress.sessions[id]?.done ? 'Review chat' : progress.sessions[id] ? 'Resume chat' : 'Start chat';
@@ -180,7 +172,6 @@ function tone(k) {
   if (!progress.muted) playClickTone(k);
 }
 let tokens = [],
-  picker = null,
   menu = false,
   inspected = -1;
 const sendIcon =
@@ -261,55 +252,36 @@ function thread(title, sub, lines, tail) {
  ${lines}<div class="thread-tail">${tail}</div></section></main>`
   );
 }
-function phrase(k, t) {
-  return btn(
-    'pick',
-    `<span lang="ja">${t.jp}</span>`,
-    'editable',
-    k,
-    `aria-label="Change ${t.jp}" aria-expanded="${picker === k}"`,
-  );
+// Give each turn one decision. The reply options keep the other part fixed.
+function replyOptions(turn) {
+  if (turn.replyFocus) {
+    const form = s.retry?.f ?? turn.replyFocus.form;
+    return turn.words.map((_, w) => ({ w, f: form }));
+  }
+  return turn.forms.map((_, f) => ({ w: s.retry?.w ?? 0, f }));
 }
-function draft(t) {
-  const w = t.words[s.w],
-    f = t.forms[s.f],
-    x = f ? exchange(t, s.w, s.f) : null;
-  const active = picker === 'w' ? w : f;
-  const list = picker === 'w' ? t.words : t.forms;
-  const hint = !s.history.length
-    ? 'Tap an underlined phrase to change your reply.'
-    : s.history.length === 1
-      ? 'Tap a sent reply to revisit it.'
-      : '';
-  const alternatives = picker
-    ? `<div class="alternatives" aria-label="Other wordings">${list
-        .map((piece, i) => {
-          if (s[picker] === i) return '';
-          const example =
-            picker === 'w' && !f
-              ? { tokens: [piece], en: piece.en }
-              : exchange(t, picker === 'w' ? i : s.w, picker === 'f' ? i : s.f).player;
-          return btn(
-            picker,
-            `<span lang="ja">${example.tokens.map((v, j) => ((picker === 'w') === (j === 0) ? `<strong>${v.jp}</strong>` : v.jp)).join('')}</span>
-     <span class="translation">${example.en}</span>
-     <small>${picker === 'w' ? (unit.level === 'N5' ? ROMAJI[piece.reading] || piece.reading : piece.reading) : reading(piece) + piece.note}</small>`,
-            'variant',
-            i,
-          );
-        })
-        .join('')}</div>`
-    : '';
-  const teach = f && (!progress.seen[f.jp] || justChanged);
-  const note = picker && active ? reading(active) + (active.note || active.en) : teach ? f.note : '';
-  return `<div class="outgoing">
-   ${hint && !picker ? `<small class="gesture">${hint}</small>` : ''}
-   <div class="compose-line"><div class="draft-bubble">
-     <div class="sentence">${phrase('w', w)}${f ? phrase('f', f) : btn('pick', '…', 'editable blank', 'f', 'aria-label="Choose an ending"')}</div>
-     ${!f ? `<div class="translation">${w.en} · Choose an ending</div>` : !progress.hideEnglish ? `<div class="translation" aria-live="polite">${x.player.en}</div>` : ''}
-   </div>${f ? sendButton('send') : ''}</div>
-   ${note ? `<p class="quiet-note">${note}</p>` : ''}${alternatives}
- </div>`;
+function guidedReplies(turn) {
+  const options = replyOptions(turn);
+  const focus = turn.replyFocus ? 0 : 1;
+  const prompt = turn.replyFocus?.prompt ?? turn.goal;
+  return `<div class="quick-replies guided-replies" role="group" aria-label="${esc(prompt)}">
+    <p class="reply-prompt">${esc(prompt)}</p>
+    ${options
+      .map(({ w, f }, i) => {
+        const { player } = exchange(turn, w, f);
+        const japanese = player.tokens
+          .map(({ jp }, j) => (j === focus ? `<strong>${jp}</strong>` : jp))
+          .join('');
+        return btn(
+          'reply',
+          `<span lang="ja">${japanese}</span>${progress.hideEnglish ? '' : `<span class="translation">${player.en}</span>`}`,
+          'quick-reply guided-reply',
+          i,
+        );
+      })
+      .join('')}
+    ${s.history.length === 0 ? '<small class="gesture">Tap a reply to send it.</small>' : ''}
+  </div>`;
 }
 function incoming(t, i) {
   const cue =
@@ -339,7 +311,7 @@ function learnChat() {
   } else {
     const t = current();
     lines += incoming(t, s.history.length);
-    tail = draft(t);
+    tail = guidedReplies(t);
   }
   return thread(lesson.title, lesson.who + ' · ' + unit.level, lines, tail);
 }
@@ -456,8 +428,7 @@ function check() {
 
 // New lines appear in conversational order. Finishing an animation must never
 // advance the curriculum or lose a reply. The whole turn is saved before typing.
-let restore,
-  justChanged = false;
+let restore;
 function stop() {
   clearTimeout(timer);
   restore?.();
@@ -520,17 +491,16 @@ function animate(n) {
         stop();
         return;
       }
-      delay = i === 1 ? 240 : 720;
+      delay = mode === 'chat' ? 950 : i === 1 ? 240 : 720;
     }
     bottom();
     timer = setTimeout(tick, delay);
   }
-  timer = setTimeout(tick, 32);
+  timer = setTimeout(tick, mode === 'chat' && n > 1 ? 240 : 32);
 }
 function clearExtras() {
   word = null;
   inspected = -1;
-  picker = null;
   menu = false;
 }
 function render(n = 0, preserve = false) {
@@ -556,20 +526,16 @@ function route() {
   const [path, id] = location.hash.slice(1).split('/');
   mode = path || 'learn';
   clearExtras();
-  justChanged = false;
   unit = ['chat', 'quiz', 'build'].includes(mode) ? UNITS.find((u) => u.id === id) : null;
   if (unit) {
     lesson = LESSONS[id];
     progress.level = unit.level;
     s = progress.sessions[id] || fresh();
     if (mode === 'chat') {
-      // Older sessions stopped on a reaction and waited for “Keep chatting”.
-      if (s.sent) {
-        s.w = 0;
-        s.f = 0;
-        delete s.sent;
-      }
-      if (!('f' in s)) s.f = 0;
+      // Keep sent messages from the previous composer. Drop its unsent picks.
+      delete s.w;
+      delete s.f;
+      delete s.sent;
       s.done = s.history.length === lesson.turns.length;
       if (s.done) s.completed = true;
       progress.sessions[id] = s;
@@ -587,7 +553,7 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && (word || menu || picker)) {
+  if (e.key === 'Escape' && (word || menu)) {
     clearExtras();
     render(0, true);
   }
@@ -596,7 +562,7 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act],[data-word],[data-sent],a,summary');
   stop();
   if (!b) {
-    if (menu || picker || word) {
+    if (menu || word) {
       clearExtras();
       render(0, true);
     }
@@ -670,45 +636,26 @@ app.addEventListener('click', (e) => {
       clearExtras();
       render(0, true);
       return;
-    case 'pick': {
-      const open = picker !== v;
-      clearExtras();
-      if (open) picker = v;
-      render();
-      return;
-    }
-    case 'w':
-    case 'f':
-      s[act] = k;
-      justChanged = true;
-      clearExtras();
-      save();
-      render();
-      return;
-    case 'send': {
-      if (s.done || s.f === null) return;
-      const t = current();
-      s.history.push({ w: s.w, f: s.f });
-      progress.seen[t.forms[s.f].jp] = true;
-      progress.words[t.words[s.w].jp] = true;
+    case 'reply': {
+      if (s.done) return;
+      const option = replyOptions(current())[k];
+      if (!option) return;
+      s.history.push(option);
       s.done = s.history.length === lesson.turns.length;
       if (s.done) s.completed = true;
-      s.w = 0;
-      // When the same construction returns, let the learner supply its ending.
-      s.f = !s.done && current().forms.some((form) => progress.seen[form.jp]) ? null : 0;
-      justChanged = false;
+      delete s.retry;
       clearExtras();
       save();
-      render(s.done ? 2 : 3);
+      render(s.done ? 1 : 2);
       return;
     }
     case 'rewind': {
       const h = s.history[k];
       if (!h) return;
       s.history.length = k;
-      Object.assign(s, { done: false, w: h.w, f: h.f });
+      s.done = false;
+      s.retry = h;
       clearExtras();
-      justChanged = true;
       save();
       render();
       return;
@@ -719,7 +666,6 @@ app.addEventListener('click', (e) => {
         save();
       } else practiceSet();
       clearExtras();
-      justChanged = false;
       render(1);
       return;
     case 'select':
