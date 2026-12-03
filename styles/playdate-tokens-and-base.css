@@ -1,0 +1,304 @@
+/* ==========================================================================
+   Playdate Reference Foundation
+   Provenance: Extracted directly from live https://play.date/games/ stylesheets:
+   - https://play.date/static/assets/colors/colors.45e2a71d042c.css
+   - https://play.date/static/css/playdate.6965b7ebe6ef.css
+   - https://play.date/static/assets/navbar/navbar.b76fabc7fa57.css
+   - https://play.date/static/css/games.0eb222ad73ab.css
+   ========================================================================== */
+
+/* Verbatim :root palette from colors.45e2a71d042c.css + games.0eb222ad73ab.css */
+:root {
+  --black: #000000;
+  --darkest-gray: #1d1c18;
+  --psd-darkest-gray: #212223;
+  --screen-black: #312f28;
+  --dark-gray: #57554e;
+  --mid-gray: #7e7b75;
+  --psd-dark-gray: #7a8085;
+  --psd-mid-gray: #64676c;
+  --screen-white: #b1afa8;
+  --psd-light-gray: #bbbbbb;
+  --lightest-gray: #f5f5f5;
+  --psd-lightest-gray: #efefef;
+  --white: #ffffff;
+  --brand-yellow: #ffc833;
+  --hero-yellow: #ffb700; /* Measured from .gameHeader on play.date/games/chess-500/ */
+  --device-yellow: #fbc651;
+  --red: #ef5023;
+  --readable-red: #ff6c42;
+  --muted-red: #e88984;
+  --tomato-red: #ff004e;
+  --orange: #ef5023;
+  --purple: #6c00ff;
+  --muted-purple: #9d70db;
+  --blue: #306fb6;
+  --muted-blue: #5e99d0;
+  --light-blue: #a0d1ff;
+  --green: #2c7d46;
+  --muted-green: #60be83;
+  --muted-light-green: #9be1b6;
+  --muted-dark-green: #469a65;
+  --aqua: #00a88a;
+
+  /* Semantic tokens from playdate.6965b7ebe6ef.css & games.0eb222ad73ab.css */
+  --page-bg: var(--psd-lightest-gray);
+  --card-bg: var(--white);
+  --text: var(--screen-black);
+  --text-inverted: var(--white);
+  --subtle: var(--psd-mid-gray);
+  --subtler: rgba(0, 0, 0, 0.22);
+  --disabled: var(--psd-light-gray);
+  --accent: var(--brand-yellow);
+  --link: var(--purple);
+  --bright: var(--purple);
+  --negative: var(--red);
+  --button-bg: var(--text);
+  --button-text: var(--card-bg);
+
+  /* Playdate reflective 1-bit monochrome LCD surfaces */
+  --lcd-paper: #d7d8d2;
+  --lcd-paper-dim: #cbccc6;
+  --lcd-ink: #171613;
+
+  /* Font stack: Roobert if locally installed, Plus Jakarta Sans (open geometric grotesk substitute) + Noto Sans JP */
+  --font-sans: "Roobert", "Plus Jakarta Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Helvetica, sans-serif;
+  --font-pixel: "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--page-bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* ==========================================================================
+   Top Global Navigation Bar
+   Adapted from navbar.b76fabc7fa57.css (#navbar.navbar-top)
+   ========================================================================== */
+
+.pd-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  width: 100%;
+  background-color: var(--page-bg);
+  color: var(--text);
+  border-bottom: 2px solid transparent;
+  transition: background-color 250ms ease-in-out, border-color 200ms ease;
+}
+
+.pd-navbar.is-yellow {
+  background-color: var(--hero-yellow);
+  --text: #1d1c18;
+}
+
+.pd-navbar.scrolled {
+  border-bottom-color: rgba(49, 47, 40, 0.14);
+}
+
+.pd-navbar-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 13px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.pd-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 800;
+  font-size: 31px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.pd-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.pd-back-link:hover {
+  background-color: rgba(0, 0, 0, 0.07);
+  transform: translateX(-2px);
+}
+
+.pd-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pd-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 5px 6px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  border-radius: 999px;
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+.pd-nav-btn:hover {
+  color: var(--purple);
+}
+
+.pd-navbar.is-yellow .pd-nav-btn:hover {
+  opacity: 0.72;
+  color: var(--text);
+}
+
+.pd-nav-btn.is-active {
+  color: var(--text);
+}
+
+.pd-nav-icon {
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pd-nav-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+/* Search field in navbar — adapted from #nav-search-field in navbar.css */
+.pd-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pd-search-input {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: transparent;
+  padding: 0 12px 0 34px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: width 240ms ease, background-color 200ms ease, border-color 200ms ease, color 180ms ease;
+}
+
+.pd-search-input::placeholder {
+  color: transparent;
+}
+
+.pd-search-input:focus,
+.pd-search-input.has-value {
+  width: 220px;
+  background: var(--white);
+  border-color: var(--text);
+  color: var(--text);
+  cursor: text;
+  outline: none;
+}
+
+.pd-search-input:focus::placeholder,
+.pd-search-input.has-value::placeholder {
+  color: rgba(49, 47, 40, 0.5);
+}
+
+.pd-search-icon-btn {
+  position: absolute;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Right CTA pill in navbar — adapted from li#nav-buy in navbar.css & games.css */
+.pd-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background-color: var(--purple);
+  color: var(--white);
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 18px 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 180ms ease, filter 180ms ease, background-color 180ms ease;
+}
+
+.pd-nav-cta:hover {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.06);
+}
+
+.pd-nav-cta.is-dark {
+  background-color: #141310;
+  color: var(--white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
