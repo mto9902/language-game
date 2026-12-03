@@ -193,7 +193,7 @@ export const UNITS = [
               triedSub: 'Tried · Sounds ungrateful ("strawberry will do whatever")',
               npcMood: 'unimpressed',
               npcReply: '「べつにイチゴでいい」って…お祝いする気なくなっちゃうよ？',
-              feedback: 'Never use 〜でいい when someone is treating you—it sounds dismissive!'
+              feedback: 'Here べつに and でいい together can sound indifferent about a gift. がいい makes your preference clear.'
             },
             {
               key: 'C',

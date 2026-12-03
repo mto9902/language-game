@@ -1,13 +1,14 @@
 # Kotoba
 
-Kotoba is a browser game for practicing Japanese vocabulary and grammar through branching conversations. The current prototype has 10 units across JLPT N5–N1.
+[Open Kotoba](https://kotoba-blush.vercel.app/) or [start at Mika’s café](https://kotoba-blush.vercel.app/#chat/n5-u1).
 
-## Play
+Learn combines vocabulary, grammar and character reactions in 10 authored Japanese conversations across JLPT N5–N1. Tap a phrase for its reading and meaning. Change either part of a reply to preview its meaning, send it, then rewind to try another wording. Beginner conversations include romanized readings. Familiar grammar hints can fade while new words stay translated.
 
-Open `Kotoba.html` in a browser. It contains the whole game and runs offline. Chats appear one character at a time with short 8-bit typing sounds.
+Practice contains the original 32 multiple-choice scenes and a sentence reconstruction exercise. Progress and sound preferences are saved in this browser. The chats use optional typing sounds and no speech.
 
-## Develop
+## Development
 
-Run `python3 -m http.server 4173` from this directory and open `http://localhost:4173`. The app uses native JavaScript modules and CSS.
+Serve the directory with `python3 -m http.server 4173`. The live site uses native JavaScript modules. Add guided dialogue in `src/lessons.js` and practice content in `src/curriculum.js`.
 
-After editing the source, run `python3 build_standalone.py` to regenerate `Kotoba.html`.
+Run `python3 build_standalone.py` to refresh the offline copy, then `node tests/conversations.mjs` with Node 20.19 or newer. Tests traverse every authored path and exercise the bundled interaction handlers.
+

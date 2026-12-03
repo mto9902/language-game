@@ -33,9 +33,12 @@ Recorded from live inspection on 2026-12-02 (1440×900 desktop viewport).
   - Pill hover (`transform: translate(0, -0.07em) scale(1.05); box-shadow: 0 0.12em 0.25em rgba(0,0,0,0.12);`) and card lift (`transform: translate(0, -3px) scale(1.01)`) preserved from `games.0eb222ad73ab.css`, with `prefers-reduced-motion: reduce` support.
 - **Disclosed Font Substitution**:
   - `play.date` uses licensed commercial typeface `Roobert` (`play.date/static/fonts/roobert/*.woff2`, cross-origin restricted). Local stack keeps `"Roobert"` first if installed locally, with open geometric grotesk `"Plus Jakarta Sans"` + `"Noto Sans JP"` / `"Hiragino Kaku Gothic ProN"` for Japanese glyph coverage, and `"DotGothic16"` for 1-bit pixel HUD labels.
-- **Japanese Cartoon Mora Voice Synthesis (`https://github.com/izure1/animalese-tts` MIT + `VOICEVOX`)**:
-  - Engine: Vendored `animalese-tts@1.1.3` (`src/vendor/animalese.browser.mjs`, `src/vendor/animalese.LICENSE.txt`) using `AnimaleseEngine`, `DictionaryAnalyzer`, `MemorySampler`, and `PitchManager`.
-  - Whole-Mora Native Japanese Cartoon Sprite: `assets/sounds/zundamon-mora-sprite.{wav,json}` (`VOICEVOX:ずんだもん`), covering all 116 Japanese moras (`あ`–`ぴょ`, `ふぁ`–`ゔ`) as atomic full-syllable clips with non-truncating `CrispMoraPitchManager` resampling and legato overlap (`src/audio.js`) plus Kanji-to-Hiragana normalization (`src/kana.js`).
 
 
+## Guided conversations
 
+The Learn and Practice directory keeps the blue split feature, yellow action and level tabs from the [Playdate developer page](https://play.date/dev/). A sample message replaces the old three-part checklist. The selected level stays visible and the search field covers every level.
+
+The conversation keeps the yellow game header, two columns, dotted screen, pixel portraits and purple action from the existing Kotoba chat mockup, based on [Playdate game detail](https://play.date/games/chess-500/). The reply area pairs editable words and endings. Selected pieces use the existing brand yellow. Below 901px the composer sits under a scrollable conversation. The existing Roobert fallback stack remains in use.
+
+Dialogue uses short synthesized square-wave typing sounds, with a mute control and reduced-motion support. No voice assets are loaded.

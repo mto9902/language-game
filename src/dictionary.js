@@ -130,7 +130,7 @@ export function renderTokenizedJapanese(text, inspectedKey = null) {
     }
     if (matched) {
       const isSelected = inspectedKey === matched ? ' is-inspected' : '';
-      html += `<span class="pd-token${isSelected}" data-word="${matched}">${matched}</span>`;
+      html += `<button class="pd-token${isSelected}" data-word="${matched}">${matched}</button>`;
       i += matched.length;
     } else {
       html += escapeHtml(text[i]);

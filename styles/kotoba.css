@@ -1523,3 +1523,114 @@
     border-bottom: 2px solid #171613;
   }
 }
+
+/* Conversation edition. Keep the Playdate developer page's blue feature,
+   dark active tabs and the game detail screen's two-column LCD and pill actions. */
+a {color:inherit;text-decoration:none}
+button {cursor:pointer;color:inherit}
+button:disabled {cursor:default}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {outline:3px solid var(--purple);outline-offset:3px}
+.modes,.actions,.topic-title,.composer-title,.finder,.filters,.tools {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.modes .active {background:var(--text);color:white}
+.modes .active .pd-nav-icon {filter:brightness(0) invert(1)}
+.sound,.link,.close,.rewind {border:0;background:transparent;font-size:15px;font-weight:700;padding:6px 0}
+.link,.rewind,summary {text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link:hover,summary:hover {color:var(--purple)}
+.sound {border:1.5px solid currentColor;padding:7px 13px;border-radius:30px}
+.tools {justify-content:flex-end}
+.pd-upnext-hero {grid-template-columns:1fr 1fr}
+.preview {background:var(--lcd-paper);background-image:radial-gradient(#0001 1px,transparent 0);background-size:3px 3px;border:3px solid #141310;border-radius:12px;padding:16px;display:grid;gap:14px;color:#141310;transition:transform 160ms}
+.preview:hover {transform:translateY(-3px)}
+.preview .pd-bubble {font-size:17px}
+.finder,.composer-title {justify-content:space-between}
+.finder h1,.topic-title h2 {margin:0;font-size:24px;letter-spacing:-.025em}
+.finder input {border:1.5px solid var(--text);border-radius:30px;padding:10px 18px;font-size:16px;width:340px;max-width:100%}
+.filters {margin:16px 0;gap:4px}
+.filters button {font-size:15px}
+.level-tag {background:var(--brand-yellow);padding:4px 9px;border-radius:7px;font-weight:800}
+.topic-title strong {color:var(--green)}
+.pd-unit-card p {line-height:1.55;margin:9px 0}
+.patterns {font-weight:700;font-size:19px}
+.actions {margin-top:18px}
+.dark {display:inline-block;padding:11px 20px;background:var(--text);color:white;border-radius:30px;font-weight:700}
+.dark:hover {background:var(--purple)}
+.gloss {line-height:1.65;margin:12px 0}
+.gloss div {padding:6px 0;border-bottom:1px dotted var(--subtler)}
+.gloss span {color:var(--dark-gray)}
+.pd-chat-stage>* {min-width:0}
+.pd-lcd-chat-bezel {min-height:360px;position:sticky;top:18px;scroll-margin-top:12px}
+.pd-lcd-messages {max-height:min(52vh,520px);overflow:auto;padding:3px 9px 3px 4px;min-height:145px;flex:auto}
+.pd-bubble {min-width:0;overflow-wrap:anywhere}
+.translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
+[data-typing]~* {visibility:hidden}
+button.pd-token {font:inherit;color:inherit;background:transparent;border:0;border-bottom:2px dotted #14131066;max-width:100%;text-align:left}
+button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yellow);color:#141310}
+.pd-bubble.is-player .translation summary:hover {color:var(--brand-yellow)}
+.rewind {color:white;font-size:13px}
+.lookup {background:var(--brand-yellow);color:#141310;border:2px solid #141310;border-radius:7px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:start;line-height:1.5}
+.close {font-size:24px;padding:0 5px}
+.pd-lcd-feedback {font-size:15px}
+.composer-title {margin-bottom:18px;gap:6px}
+.composer-title h2 {font-size:30px;margin:0}
+fieldset {border:0;margin:0 0 18px;padding:0;min-width:0}
+legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
+.options {display:flex;gap:9px;flex-wrap:wrap}
+.piece,.tile {background:white;border:2px solid #bcbcb9;border-radius:12px;padding:12px 14px;text-align:left;transition:transform 140ms,border-color 140ms}
+.piece {flex:1 1 148px;min-width:0;overflow-wrap:anywhere}
+.piece b,.tile {font-size:20px;font-weight:800}
+.piece small {display:block;font-size:14px;line-height:1.4;margin-top:4px}
+.piece:hover,.tile:hover {border-color:var(--text);transform:translateY(-1px)}
+.piece[aria-pressed=true] {border-color:#141310;background:var(--brand-yellow);box-shadow:inset 0 0 0 1px #141310;color:#141310}
+.draft {border-top:2px dotted var(--subtler);padding-top:16px;font-size:18px;line-height:1.5}
+.draft strong {font-size:27px;display:block;margin-bottom:4px}
+.draft mark {background:transparent;color:var(--purple)}
+.draft p {font-size:16px;margin:10px 0 0}
+.reference {margin-top:22px;font-size:15px}
+.pd-primary-pill:disabled {background:var(--dark-gray);opacity:.65;transform:none;box-shadow:none}
+.tray {display:flex;gap:6px;flex-wrap:wrap;padding:14px;min-height:80px;align-items:center;border:2px dashed var(--subtle);border-radius:12px}
+.tray .tile {background:var(--brand-yellow);border-color:var(--text)}
+.pd-complete-card .actions {justify-content:center}
+.pd-complete-card p {line-height:1.6}
+@media(min-width:901px) and (max-width:1100px){.pd-chat-stage{grid-template-columns:1.12fr 1fr;gap:24px}}
+@media(max-width:900px){
+  .pd-chat-stage {max-width:700px;gap:22px}
+  .pd-lcd-chat-bezel {position:static;min-height:0}
+  .pd-lcd-messages {min-height:0;max-height:35vh}
+  .pd-chat-header-inner {grid-template-columns:1fr auto;gap:10px}
+  .pd-chat-header-center {grid-row:2;grid-column:1/-1;text-align:left}
+  .pd-chat-header-left {justify-content:start}
+  .pd-chat-header-title {font-size:24px}
+  .pd-chat-header-sub {font-size:15px}
+}
+@media(max-width:780px){
+  .pd-upnext-hero {grid-template-columns:1fr;gap:18px;padding:20px}
+  .pd-roadmap-shell,.pd-chat-stage {padding:16px 14px 42px}
+  .pd-level-strip {gap:4px;margin-top:0}
+  .pd-level-tab {padding:8px 12px}
+  .pd-unit-card {padding:20px}
+  .pd-chat-header {padding:12px 16px}
+  .finder input {width:100%}
+  .pd-lcd-chat-bezel {padding:12px;gap:12px;border-width:3px}
+  .pd-portrait-box {width:46px;height:46px}
+  .pd-bubble {font-size:18px;padding:9px 10px}
+  .pd-lcd-feedback {font-size:14px;padding:10px 12px}
+  .pd-reply-heading,.composer-title h2 {font-size:23px}
+  .pd-primary-pill {font-size:18px;padding:12px 22px}
+  .pd-choice-card {padding:12px;gap:9px}
+  .pd-choice-jp {font-size:17px}
+  .pd-brand {font-size:25px}
+  .pd-navbar-inner {gap:6px}
+  .modes {gap:2px}
+  .modes .pd-nav-icon {display:none}
+  .sound {font-size:13px;padding:7px 9px}
+  .piece {flex-basis:125px;padding:10px}
+  .piece b {font-size:18px}
+  .piece small {font-size:13px}
+  .pd-complete-card {margin:20px 12px;padding:18px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+.related {margin-top:6px;font-size:15px}
+.related a {display:inline-block;padding:4px 0}
+.pd-bubble [data-chat-line] {line-height:1.6}

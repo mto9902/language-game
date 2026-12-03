@@ -1,1158 +1,666 @@
 import { UNITS } from './curriculum.js';
+import { LESSONS, exchange, ROMAJI } from './lessons.js';
 import { LEXICON, renderTokenizedJapanese } from './dictionary.js';
+import { renderPortraitSvg, PD_ICONS } from './graphics.js';
 import { playClickTone } from './audio.js';
-import {
-  PD_ICONS,
-  renderHeroMiniEmblem,
-  renderPortraitSvg,
-  renderTeachComparisonArt
-} from './graphics.js';
 
-const STORAGE_KEY = 'kotoba_roadmap_v2';
-const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
-const CHAT_CHARACTER_MS = 32;
-
-function loadProgress() {
+const app = document.getElementById('app');
+const levels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const esc = (s) =>
+  String(s ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+function read(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch {
-    // ignore storage errors
-  }
-  return {
-    selectedLevel: 'N4',
-    lastUnitId: 'n4-u1',
-    // stepStatus[unitId] = { step1: bool, step2: bool, step3Count: number, poolIdx: number }
-    stepStatus: {}
-  };
-}
-
-function saveProgress(prog) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prog));
-  } catch {
-    // ignore storage errors
+    return {};
   }
 }
-
-const progress = loadProgress();
-
-function getUnitStatus(unitId) {
-  if (!progress.stepStatus[unitId]) {
-    progress.stepStatus[unitId] = { step1: false, step2: false, step3Count: 0, poolIdx: 0 };
-  }
-  return progress.stepStatus[unitId];
-}
-
-const state = {
-  // 'roadmap' | 'all-grammar' | 'all-vocab' | 'step1-vocab' | 'step2-grammar' | 'step3-chat' | 'complete'
-  view: 'roadmap',
-  selectedLevel: progress.selectedLevel || 'N4',
-  searchQuery: '',
-  activeUnitId: progress.lastUnitId || 'n4-u1',
-
-  // Teach screen state
-  teachSide: 'B',
-
-  // Step 3 Chat state
-  sessionPoolIndex: 0,
-  scenes: [],
-  sceneIdx: 0,
-  selectedKey: 'A',
-  sentChoice: null,
-  triedKeys: [],
-  clearedScene: false,
-  firstTryCount: 0,
-  inspectedWord: null
+const old = read('kotoba_roadmap_v2');
+const progress = {
+  level: old.selectedLevel || 'N5',
+  sessions: {},
+  practice: {},
+  seen: {},
+  words: {},
+  ...read('kotoba_chat_v3'),
 };
-
-const appEl = document.getElementById('app');
-let chatTyping = null;
-let chatTypingTimer = null;
-
-function getUnitById(id) {
-  return UNITS.find((u) => u.id === id) || UNITS[0];
+function save() {
+  try {
+    localStorage.setItem('kotoba_chat_v3', JSON.stringify(progress));
+  } catch {}
 }
-
-function getActiveUnit() {
-  return getUnitById(state.activeUnitId);
-}
-
-function getUnitsForLevel(level) {
-  return UNITS.filter((u) => u.level === level).sort((a, b) => a.unitNum - b.unitNum);
-}
-
-// Find the active "Up Next" unit + step in the currently selected JLPT level
-function getUpNextForLevel(level) {
-  const levelUnits = getUnitsForLevel(level);
-  for (const unit of levelUnits) {
-    const st = getUnitStatus(unit.id);
-    if (!st.step1) return { unit, nextStep: 1 };
-    if (!st.step2) return { unit, nextStep: 2 };
-    if (st.step3Count === 0) return { unit, nextStep: 3 };
-  }
-  return { unit: levelUnits[0] || UNITS[0], nextStep: 1 };
-}
-
-function openStep1Vocab(unitId) {
-  playClickTone('tap');
-  const unit = getUnitById(unitId);
-  state.activeUnitId = unit.id;
-  state.selectedLevel = unit.level;
-  state.view = 'step1-vocab';
-  state.teachSide = 'B';
-  progress.lastUnitId = unit.id;
-  progress.selectedLevel = unit.level;
-  saveProgress(progress);
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  render();
-}
-
-function openStep2Grammar(unitId, markStep1Done = false) {
-  playClickTone('flip');
-  const unit = getUnitById(unitId);
-  if (markStep1Done) {
-    getUnitStatus(unit.id).step1 = true;
-  }
-  state.activeUnitId = unit.id;
-  state.selectedLevel = unit.level;
-  state.view = 'step2-grammar';
-  state.teachSide = 'B';
-  progress.lastUnitId = unit.id;
-  progress.selectedLevel = unit.level;
-  saveProgress(progress);
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  render();
-}
-
-function openStep3Chats(unitId, { markStep2Done = false, advancePool = false } = {}) {
-  playClickTone('flip');
-  const unit = getUnitById(unitId);
-  const st = getUnitStatus(unit.id);
-  if (markStep2Done) {
-    st.step2 = true;
-  }
-
-  let poolIdx = st.poolIdx || 0;
-  if (advancePool && unit.pools.length > 1) {
-    poolIdx = (poolIdx + 1) % unit.pools.length;
-    st.poolIdx = poolIdx;
-  }
-  saveProgress(progress);
-
-  state.activeUnitId = unit.id;
-  state.selectedLevel = unit.level;
-  state.sessionPoolIndex = poolIdx;
-
-  const rawScenes = unit.pools[poolIdx] || unit.pools[0];
-  state.scenes = advancePool && unit.pools.length === 1 ? shuffleArray([...rawScenes]) : [...rawScenes];
-  state.sceneIdx = 0;
-  state.firstTryCount = 0;
-  prepareScene(0);
-  state.view = 'step3-chat';
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  render();
-}
-
-function prepareScene(idx) {
-  const scene = state.scenes[idx];
-  if (!scene) return;
-  state.sceneIdx = idx;
-  state.triedKeys = [];
-  state.sentChoice = null;
-  state.clearedScene = false;
-  state.inspectedWord = null;
-  state.selectedKey = scene.choices[0]?.key || 'A';
-  startChatTyping([['incoming', scene.incoming]]);
-}
-
-function stopChatTyping() {
-  window.clearInterval(chatTypingTimer);
-  chatTypingTimer = null;
-  chatTyping = null;
-}
-
-function startChatTyping(messages) {
-  stopChatTyping();
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  const lines = messages.map(([name, text]) => ({
-    name,
-    text,
-    characters: Array.from(text),
-    shown: 0
-  }));
-  chatTyping = { lines, lineIndex: 0 };
-  chatTypingTimer = window.setInterval(() => {
-    const line = lines[chatTyping.lineIndex];
-    const character = line.characters[line.shown];
-    line.shown += 1;
-    if (character.trim()) playClickTone('type');
-    if (line.shown === line.characters.length) chatTyping.lineIndex += 1;
-    paintChatTyping();
-    if (chatTyping.lineIndex === lines.length) stopChatTyping();
-  }, CHAT_CHARACTER_MS);
-}
-
-function paintChatTyping() {
-  if (!chatTyping) return;
-  const { lines, lineIndex } = chatTyping;
-
-  for (const [index, line] of lines.entries()) {
-    const element = appEl.querySelector(`[data-chat-line="${line.name}"]`);
-    element.closest('.pd-msg-row').hidden = index > lineIndex;
-    if (index < lineIndex) {
-      if (element.hasAttribute('data-typing')) {
-        element.removeAttribute('data-typing');
-        element.innerHTML = renderTokenizedJapanese(line.text, state.inspectedWord);
-      }
-      continue;
-    }
-
-    element.toggleAttribute('data-typing', index === lineIndex);
-    element.textContent = line.characters.slice(0, line.shown).join('');
-  }
-
-  if (state.sentChoice) {
-    appEl.querySelector('.pd-lcd-feedback').hidden = lineIndex < lines.length;
-  }
-}
-
-function submitSelectedReply() {
-  const scene = state.scenes[state.sceneIdx];
-  if (!scene) return;
-
-  if (state.clearedScene) {
-    if (state.sceneIdx + 1 < state.scenes.length) {
-      playClickTone('tap');
-      prepareScene(state.sceneIdx + 1);
-      render();
-    } else {
-      playClickTone('clear');
-      const st = getUnitStatus(state.activeUnitId);
-      st.step3Count = (st.step3Count || 0) + 1;
-      saveProgress(progress);
-      state.view = 'complete';
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      render();
-    }
-    return;
-  }
-
-  const chosen = scene.choices.find((c) => c.key === state.selectedKey);
-  if (!chosen) return;
-
-  state.sentChoice = chosen;
-  startChatTyping([['player', chosen.jp], ['reaction', chosen.npcReply]]);
-
-  if (chosen.correct) {
-    if (state.triedKeys.length === 0) {
-      state.firstTryCount += 1;
-    }
-    state.clearedScene = true;
-    playClickTone('clear');
-    render();
-  } else {
-    if (!state.triedKeys.includes(chosen.key)) {
-      state.triedKeys.push(chosen.key);
-    }
-    playClickTone('oops');
-    const nextUntried = scene.choices.find((c) => !state.triedKeys.includes(c.key));
-    if (nextUntried) {
-      state.selectedKey = nextUntried.key;
-    }
-    render();
-  }
-}
-
-function getNextUnitAfter(unitId) {
-  const idx = UNITS.findIndex((u) => u.id === unitId);
-  if (idx >= 0 && idx + 1 < UNITS.length) {
-    return UNITS[idx + 1];
-  }
-  return null;
-}
-
-function shuffleArray(arr) {
-  for (let i = arr.length - 1; i > 0; i -= 1) {
+function shuffle(items) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  return arr;
+  return a;
 }
+const fresh = () => ({ history: [], sent: false, w: 0, f: 0, done: false });
+let mode,
+  unit,
+  lesson,
+  s,
+  quiz,
+  help = null,
+  word = null,
+  query = '',
+  timer,
+  modeHome = 'learn',
+  filter = 'all';
+const normalize = (x) =>
+  x
+    .normalize('NFKD')
+    .replace(/[\u0304]/g, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[〜~～\s]/g, '');
+const btn = (action, label, cls = 'link', value = '', extra = '') =>
+  `<button class="${cls}" data-act="${action}" data-v="${esc(value)}" ${extra}>${label}</button>`;
+const link = (path, label, cls = 'link') => `<a class="${cls}" href="#${path}">${label}</a>`;
+const pressed = (b) => `aria-pressed="${!!b}"`;
+const icon = (k) => `<span class="pd-nav-icon" aria-hidden="true">${PD_ICONS[k]}</span>`;
+const getTurn = (i) => lesson.turns[i](s.history.slice(0, i));
+const pos = () => s.history.length - Number(s.sent);
+const current = () => getTurn(pos());
+// Fade familiar grammar independently. New vocabulary always gets a gloss.
+const showing = () =>
+  help ?? (s.sent ? !s.history[pos()].faded : !current().forms.every((x) => progress.seen[x.jp]));
+const reading = (x) =>
+  unit.level === 'N5' && ROMAJI[x.reading]
+    ? ROMAJI[x.reading] + ' · '
+    : x.reading === x.jp
+      ? ''
+      : x.reading + ' · ';
+const vocabularyHelp = (x) => help === true || (help !== false && (!progress.words[x.jp] || showing()));
+const done = (id) => progress.sessions[id]?.completed;
+const nameFor = (id) =>
+  progress.sessions[id]?.done ? 'Review chat' : progress.sessions[id] ? 'Resume chat' : 'Start chat';
+const practiceCount = (id) => (old.stepStatus?.[id]?.step3Count || 0) + (progress.practice[id]?.runs || 0);
 
-// ==========================================================================
-// RENDERERS
-// ==========================================================================
-
-function renderTopNavbar(mode = 'gray') {
-  const isYellow = mode === 'yellow';
-  const searchActiveClass = state.searchQuery ? ' has-value' : '';
-
-  return `
-    <nav class="pd-navbar${isYellow ? ' is-yellow' : ''}" id="pd-navbar">
-      <div class="pd-navbar-inner">
-        <button class="pd-brand" data-action="go-roadmap" title="Back to Roadmap">
-          kotoba
-        </button>
-
-        <ul class="pd-nav-links">
-          ${
-            !isYellow
-              ? `
-            <li class="pd-search-wrap">
-              <span class="pd-search-icon-btn">${PD_ICONS.search}</span>
-              <input
-                type="search"
-                id="pd-search-input"
-                class="pd-search-input${searchActiveClass}"
-                placeholder="Search words or grammar…"
-                value="${escapeAttr(state.searchQuery)}"
-                aria-label="Search syllabus"
-              />
-            </li>`
-              : ''
-          }
-          <li>
-            <button class="pd-nav-btn" data-action="go-roadmap">
-              <span class="pd-nav-icon">${PD_ICONS.sparkles}</span>
-              <span>Roadmap</span>
-            </button>
-          </li>
-          <li>
-            <button class="pd-nav-btn" data-action="go-all-grammar">
-              <span class="pd-nav-icon">${PD_ICONS.grid}</span>
-              <span>All Grammar</span>
-            </button>
-          </li>
-          <li>
-            <button class="pd-nav-btn" data-action="go-all-vocab">
-              <span class="pd-nav-icon">${PD_ICONS.bean}</span>
-              <span>All Vocab</span>
-            </button>
-          </li>
-          <li>
-            ${
-              isYellow
-                ? `<button class="pd-nav-cta is-dark" data-action="go-roadmap">Roadmap</button>`
-                : `<button class="pd-nav-cta" data-action="continue-upnext">Continue</button>`
-            }
-          </li>
-        </ul>
-      </div>
-    </nav>
-  `;
+// The directory indexes actual dialogue, including words encountered in other units.
+const catalog = UNITS.map((u) => {
+  const l = LESSONS[u.id],
+    words = [],
+    grammar = [],
+    seen = new Set();
+  const add = (list, t) => {
+    if (!seen.has(t.jp)) {
+      seen.add(t.jp);
+      list.push(t);
+    }
+  };
+  const variants = [[{ w: 0, f: 0 }], [{ w: 1, f: 0 }]];
+  for (const h of variants)
+    for (const make of l.turns) {
+      const t = make(h);
+      t.words.forEach((x) => add(words, x));
+      t.forms.forEach((x) => add(grammar, x));
+      t.incoming.tokens.forEach((x) => add(words, x));
+      t.words.forEach((_, w) =>
+        t.forms.forEach((_, f) => exchange(t, w, f).reaction.tokens.forEach((x) => add(words, x))),
+      );
+    }
+  const vocab = u.teachVocab.vocabItems.map((x) => ({ jp: x.chunk, reading: x.reading, en: x.gloss }));
+  const index = (list) =>
+    normalize(list.map((t) => [t.jp, t.reading, ROMAJI[t.reading] || '', t.en].join(' ')).join(' '));
+  return {
+    u,
+    l,
+    vocab,
+    words,
+    grammar,
+    v: index([...vocab, ...words]),
+    g: normalize(l.focus + u.grammarRowDetail) + index(grammar),
+  };
+});
+function home() {
+  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#learn">kotoba</a>
+    <div class="modes">${['learn', 'practice'].map((m) => link(m, icon(m === 'learn' ? 'sparkles' : 'grid') + m[0].toUpperCase() + m.slice(1), 'pd-nav-btn ' + (modeHome === m ? 'active' : ''))).join('')}</div>
+    ${soundButton()}</div></nav>
+    <main class="pd-roadmap-shell">
+    <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => btn('level', l, 'pd-level-tab ' + (l === progress.level && !query ? 'is-here' : ''), l, pressed(l === progress.level && !query))).join('')}</div>
+    <div id="featured"></div>
+    <div class="finder"><h1>${modeHome === 'learn' ? 'Find a conversation' : 'Practice by topic'}</h1>
+    <input id="search" type="search" placeholder="Search all levels, e.g. 紅茶 or がいい" aria-label="Search all levels" value="${esc(query)}"></div>
+    <div class="filters">${['all', 'grammar', 'vocabulary'].map((f) => btn('filter', f[0].toUpperCase() + f.slice(1), 'pd-level-tab ' + (filter === f ? 'is-here' : ''), f, pressed(filter === f))).join('')}</div>
+    <div id="results"></div></main>`;
 }
-
-function renderRoadmapScreen() {
-  const q = state.searchQuery.trim().toLowerCase();
-  const levelUnits = q
-    ? UNITS.filter((u) =>
-        `${u.level} ${u.title} ${u.summary} ${u.vocabRowDetail} ${u.grammarRowDetail}`
-          .toLowerCase()
-          .includes(q)
-      )
-    : getUnitsForLevel(state.selectedLevel);
-
-  const { unit: upUnit, nextStep } = getUpNextForLevel(state.selectedLevel);
-  const upStatus = getUnitStatus(upUnit.id);
-  const sceneCount = (upUnit.pools[upStatus.poolIdx || 0] || upUnit.pools[0]).length;
-
-  let primaryBtnLabel = 'Start Step 1: Learn 6 Words →';
-  let primaryStep = 1;
-  if (nextStep === 2) {
-    primaryBtnLabel = 'Continue to Step 2: Grammar →';
-    primaryStep = 2;
-  } else if (nextStep === 3) {
-    primaryBtnLabel = `Continue to Step 3: ${sceneCount} Chat Scenes →`;
-    primaryStep = 3;
+function directory() {
+  const learn = modeHome === 'learn',
+    q = normalize(query.trim());
+  const list = catalog.filter(({ u, l, v, g }) =>
+    q
+      ? (filter !== 'grammar' && v.includes(q)) ||
+        (filter !== 'vocabulary' && g.includes(q)) ||
+        normalize(u.level + u.title + l.title + l.who).includes(q)
+      : u.level === progress.level,
+  );
+  const pick =
+    list.find(
+      ({ u }) => u.id === progress.last && progress.sessions[u.id] && !progress.sessions[u.id].done,
+    ) ||
+    list.find(({ u }) => (learn ? !done(u.id) : !practiceCount(u.id))) ||
+    list[0];
+  let hero = '';
+  if (!q && pick) {
+    const { u, l } = pick,
+      opening = l.turns[0]([]).incoming;
+    hero = `<section class="pd-upnext-hero"><div><h2 class="pd-upnext-title">${learn ? l.title : 'Practice Japanese'}</h2>
+      <p class="pd-upnext-desc">${learn ? `Chat with ${l.who}. Try different replies and see how the conversation changes.<br><strong lang="ja">${l.focus}</strong>` : 'Choose a reply in a new situation, or put a Japanese sentence back together. You can practice any topic.'}</p>
+      ${learn ? link('chat/' + u.id, nameFor(u.id) + ' →', 'pd-upnext-cta') : link('quiz/' + u.id, 'Practice replies →', 'pd-upnext-cta')}
+      ${learn ? '' : `<div class="pd-upnext-skips">${link('build/' + u.id, 'Rebuild sentences', 'pd-upnext-skip-btn')}</div>`}
+      </div><a class="preview" href="#${learn ? 'chat' : 'quiz'}/${u.id}" aria-label="Open ${esc(l.title)}"><div class="pd-lcd-hud-text">${learn ? l.who : l.title} · JLPT ${u.level}</div>
+      <div class="pd-msg-row"><div class="pd-portrait-box">${renderPortraitSvg(l.character, 'happy')}</div><div class="pd-bubble" lang="ja">${learn ? opening.jp : u.pools[0][0].incoming}</div></div></a></section>`;
   }
-
-  return `
-    ${renderTopNavbar('gray')}
-    <main class="pd-roadmap-shell">
-      <!-- JLPT N5-N1 Internal Level Strip (grounded in play.date/dev/ internal-nav) -->
-      <ul class="pd-level-strip" role="tablist" aria-label="JLPT Level">
-        ${LEVELS.map(
-          (lvl) => `
-          <li>
-            <button
-              class="pd-level-tab${!q && state.selectedLevel === lvl ? ' is-here' : ''}"
-              data-action="select-level"
-              data-level="${lvl}"
-            >JLPT ${lvl}</button>
-          </li>`
-        ).join('')}
-      </ul>
-
-      <h1 class="pd-roadmap-heading">
-        ${q ? `Search Results (${levelUnits.length})` : `JLPT ${state.selectedLevel} Roadmap`}
-      </h1>
-
-      ${
-        !q
-          ? `
-        <!-- "Up Next" Blue Split Hero Card (grounded in .card.hero.sdk on play.date/dev/) -->
-        <section class="pd-upnext-hero" aria-label="Current recommended step">
-          <div>
-            <h2 class="pd-upnext-title">Up Next — Unit ${upUnit.unitNum}: ${upUnit.title}</h2>
-            <p class="pd-upnext-desc">${upUnit.heroBlurb}</p>
-            <button
-              class="pd-upnext-cta"
-              data-action="launch-step"
-              data-unit="${upUnit.id}"
-              data-step="${primaryStep}"
-            >
-              <span>${primaryBtnLabel}</span>
-            </button>
-            <div class="pd-upnext-skips">
-              ${
-                primaryStep !== 1
-                  ? `<button class="pd-upnext-skip-btn" data-action="launch-step" data-unit="${upUnit.id}" data-step="1">Review Step 1: 6 Words</button><span>·</span>`
-                  : ''
-              }
-              ${
-                primaryStep !== 2
-                  ? `<button class="pd-upnext-skip-btn" data-action="launch-step" data-unit="${upUnit.id}" data-step="2">Skip to Step 2: Grammar</button>${primaryStep !== 3 ? '<span>·</span>' : ''}`
-                  : ''
-              }
-              ${
-                primaryStep !== 3
-                  ? `<button class="pd-upnext-skip-btn" data-action="launch-step" data-unit="${upUnit.id}" data-step="3">Skip to Step 3: ${sceneCount} Chat Scenes</button>`
-                  : ''
-              }
-            </div>
-          </div>
-
-          <!-- Clean 1-bit Unit Step Checklist Window (zero hardware device) -->
-          <div class="pd-unit-tracker-win" aria-label="Unit ${upUnit.unitNum} steps">
-            <div class="pd-unit-tracker-bar">Unit ${upUnit.unitNum}</div>
-            <div class="pd-unit-tracker-list">
-              <button
-                class="pd-unit-tracker-item${primaryStep === 1 ? ' is-current' : ''}"
-                data-action="launch-step"
-                data-unit="${upUnit.id}"
-                data-step="1"
-              >
-                <span>${upStatus.step1 ? '✓' : primaryStep === 1 ? '▶' : '○'}</span>
-                <span>Step 1: 6 Words</span>
-              </button>
-              <button
-                class="pd-unit-tracker-item${primaryStep === 2 ? ' is-current' : ''}"
-                data-action="launch-step"
-                data-unit="${upUnit.id}"
-                data-step="2"
-              >
-                <span>${upStatus.step2 ? '✓' : primaryStep === 2 ? '▶' : '○'}</span>
-                <span>Step 2: Grammar</span>
-              </button>
-              <button
-                class="pd-unit-tracker-item${primaryStep === 3 ? ' is-current' : ''}"
-                data-action="launch-step"
-                data-unit="${upUnit.id}"
-                data-step="3"
-              >
-                <span>${upStatus.step3Count > 0 ? '✓' : primaryStep === 3 ? '▶' : '○'}</span>
-                <span>Step 3: ${sceneCount} Chats</span>
-              </button>
-            </div>
-          </div>
-        </section>`
-          : ''
-      }
-
-      <!-- Ordered White Unit Syllabus Cards -->
-      <ul class="pd-unit-list" role="list">
-        ${
-          levelUnits.length
-            ? levelUnits.map((unit) => renderUnitCardHtml(unit, Boolean(q))).join('')
-            : `<li class="pd-unit-card" style="text-align:center;">
-                <p style="font-size:19px;font-weight:700;margin:0 0 14px;">No units matched "${escapeHtml(state.searchQuery)}".</p>
-                <button class="pd-secondary-pill" data-action="clear-search">Clear Search</button>
-              </li>`
-        }
-      </ul>
-    </main>
-  `;
+  app.querySelector('#featured').innerHTML = hero;
+  app.querySelector('#results').innerHTML = `<div class="pd-unit-list">${
+    list
+      .map(({ u, l, vocab, words, grammar }) => {
+        const id = u.id,
+          count = practiceCount(id);
+        const hits = [...words, ...grammar]
+          .filter((t) => q && normalize(t.jp + t.reading + (ROMAJI[t.reading] || '') + t.en).includes(q))
+          .slice(0, 3);
+        const gloss = (t) => `<div><b lang="ja">${t.jp}</b> <span>${t.reading}</span> · ${t.en}</div>`;
+        return `<article class="pd-unit-card"><div class="topic-title"><span class="level-tag">${u.level}</span><h2>${l.title}</h2>${learn && done(id) ? '<strong>✓ Finished</strong>' : ''}</div>
+    ${filter !== 'vocabulary' ? `<p class="patterns" lang="ja">${l.focus}</p>` : ''}
+    ${filter !== 'grammar' ? `<p>${vocab.map((x) => x.jp).join(' · ')}</p>` : ''}
+    ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
+    ${filter !== 'all' ? `<details><summary>See ${filter} meanings</summary><div class="gloss">${(filter === 'grammar' ? grammar : vocab).map(gloss).join('')}</div></details>` : ''}
+    <div class="actions">${learn ? link('chat/' + id, nameFor(id) + ' →', 'dark') : link('quiz/' + id, 'Choose replies →', 'dark') + link('build/' + id, 'Rebuild sentences')}
+    ${learn ? link('quiz/' + id, 'Practice') : `<small>${u.pools.flat().length} scenes · ${count} sessions finished</small>`}</div></article>`;
+      })
+      .join('') || '<p>No matches. Try a different word or choose another level.</p>'
+  }</div>`;
+}
+function soundButton() {
+  return btn('sound', progress.muted ? 'Sound off' : 'Sound on', 'sound', '', pressed(!progress.muted));
+}
+function tone(k) {
+  if (!progress.muted) playClickTone(k);
+}
+function header(title, sub) {
+  return `<header class="pd-chat-header"><div class="pd-chat-header-inner">
+    <div class="pd-chat-header-left">${link('learn', 'kotoba', 'pd-brand')}${link(mode === 'chat' ? 'learn' : 'practice', '← ' + (mode === 'chat' ? 'Learn' : 'Practice'), 'pd-back-link')}</div>
+    <div class="pd-chat-header-center"><h1 class="pd-chat-header-title">${title}</h1><p class="pd-chat-header-sub">${sub}</p></div>
+    <div class="tools">${soundButton()}</div></div></header>`;
+}
+const hud = (label, n, total) =>
+  `<div class="pd-lcd-top-hud"><div class="pd-lcd-hud-text">${label}</div><div class="pd-lcd-progress-track"><div class="pd-lcd-progress-fill" style="width:${(100 * n) / total}%"></div></div></div>`;
+let tokens = [];
+function message(line, who, mood, translate = true, rewind = -1) {
+  const jp = line.tokens
+    ? line.tokens
+        .map((t) => {
+          const i = tokens.push(t) - 1;
+          return btn(
+            'word',
+            t.jp,
+            'pd-token' + (word?.jp === t.jp ? ' is-inspected' : ''),
+            i,
+            `aria-label="${esc(t.jp)} · look up"`,
+          );
+        })
+        .join('')
+    : renderTokenizedJapanese(line.jp, word?.jp);
+  return `<div class="pd-msg-row ${who ? '' : 'is-player'}">${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
+    <div class="pd-bubble ${who ? '' : 'is-player'}"><span data-chat-line lang="ja">${jp}</span>
+    ${line.en ? (translate ? `<div class="translation">${line.en}</div>` : `<details class="translation"><summary>Translate</summary>${line.en}</details>`) : ''}
+    ${rewind >= 0 ? btn('rewind', '↶ Rewind', 'rewind', rewind) : ''}</div></div>`;
+}
+function inspector() {
+  if (!word) return '';
+  const key = word.jp.replace(/[！？、。]/g, '');
+  const related =
+    key.length < 2
+      ? []
+      : catalog.filter(
+          (c) =>
+            c.u !== unit &&
+            [...c.words, ...c.grammar, ...c.vocab].some((t) => t.jp.replace(/[！？、。]/g, '') === key),
+        );
+  const more = related.length
+    ? `<div class="related">Also in ${related.map((c) => link('chat/' + c.u.id, c.l.title)).join(' · ')}</div>`
+    : '';
+  return `<div class="lookup"><div><b lang="ja">${word.jp}</b>　${word.reading} ${unit.level === 'N5' ? ROMAJI[word.reading] || '' : ''}<br>${word.en} ${word.note || ''}${more}</div>${btn('close', '×', 'close', '', 'aria-label="Close definition"')}</div>`;
+}
+function screen(label, n, total, lines, hint) {
+  return `<section class="pd-lcd-chat-bezel" aria-label="Conversation">${hud(label, n, total)}
+    <div class="pd-lcd-messages" tabindex="0" aria-label="Chat history">${lines}</div>
+    ${inspector()}<div class="pd-lcd-feedback">${hint}</div></section>`;
+}
+function options(list, k, selected, title) {
+  return `<fieldset><legend>${title}</legend><div class="options">${list.map((x, i) => btn(k, `<b lang="ja">${x.jp}</b>${(k === 'w' ? vocabularyHelp(x) : showing()) ? `<small>${reading(x)}${x.en}</small>` : ''}`, 'piece', i, pressed(i === selected))).join('')}</div></fieldset>`;
+}
+function learnChat() {
+  if (s.done)
+    return finish(
+      'Conversation complete',
+      s.history
+        .map((h, i) => {
+          const x = exchange(getTurn(i), h.w, h.f).player;
+          return `<p><b lang="ja">${x.jp}</b><br>${x.en} ${btn('rewind', 'Try again', 'link', i)}</p>`;
+        })
+        .join(''),
+    );
+  const i = pos(),
+    t = current(),
+    total = lesson.turns.length;
+  const needsForm = !s.sent && s.f === null;
+  const x = needsForm ? null : exchange(t, s.w, s.f);
+  let lines = '';
+  for (let j = 0; j <= i; j++) {
+    const a = getTurn(j),
+      h = s.history[j];
+    lines += message(a.incoming, lesson.character, 'expectant', j === i ? help !== false : true);
+    if (h) {
+      const e = exchange(a, h.w, h.f);
+      lines += message(e.player, null, null, true, j) + message(e.reaction, lesson.character, null, true);
+    }
+  }
+  const explain = showing()
+    ? 'Tap Japanese in the chat for its reading and meaning.'
+    : 'Try the pattern from memory. Show hints for the translation and explanation.';
+  const alternative = s.sent ? exchange(t, s.w, 1 - s.f).player : null;
+  const panel = s.sent
+    ? `<h2 class="pd-reply-heading">How it came across</h2>
+    <p class="pd-reply-context">${x.why}</p>
+    <div class="draft"><strong lang="ja">${t.words[s.w].jp}<mark>${t.forms[1 - s.f].jp}</mark></strong>${alternative.en}
+    <div>${btn('compare', 'Try this wording ↶')}</div></div><div class="actions">${btn('next', i === total - 1 ? 'Finish chat →' : 'Keep chatting →', 'pd-primary-pill')}${btn('rewind', '↶ Change my reply', 'link', i)}</div>`
+    : `<div class="composer-title"><h2 class="pd-reply-heading">${t.goal}</h2>${btn('help', showing() ? 'Hide hints' : 'Show hints', 'link', '', pressed(showing()))}</div>
+    ${options(t.words, 'w', s.w, 'Choose what to say')}${options(t.forms, 'f', s.f, 'Choose how to say it')}
+    <div class="draft" aria-live="polite"><strong lang="ja">${t.words[s.w].jp}<mark>${needsForm ? '＿＿' : t.forms[s.f].jp}</mark></strong>
+    ${needsForm ? '<p>Pick an ending to see how it changes your reply.</p>' : showing() ? `<div>${x.player.en}</div><p>${t.forms[s.f].note}</p>` : ''}</div>
+    <div class="actions">${btn('send', 'Send reply →', 'pd-primary-pill', '', needsForm ? 'disabled' : '')}${i ? btn('rewind', '↶ Previous reply', 'link', i - 1) : ''}</div>`;
+  return (
+    header(lesson.title, unit.level + ' · ' + lesson.focus) +
+    `<main class="pd-chat-stage">${screen(lesson.who + ' · ' + (i + 1) + ' / ' + total, i + Number(s.sent), total, lines, s.sent ? 'You can rewind any of your replies to try another wording.' : explain)}
+    <section class="composer">${panel}<details class="reference"><summary>Words in this topic</summary><div class="gloss">${unit.teachVocab.vocabItems.map((v) => `<div><b>${v.chunk}</b>　${v.reading} · ${v.gloss}</div>`).join('')}</div></details></section></main>`
+  );
+}
+function finish(title, body) {
+  const next = UNITS[UNITS.indexOf(unit) + 1];
+  return (
+    header(lesson.title, unit.level + ' · ' + lesson.focus) +
+    `<main class="pd-complete-card"><h2>${title}</h2>${body}<div class="actions">
+    ${mode === 'chat' ? link('quiz/' + unit.id, 'Practice replies →', 'pd-primary-pill') : link('chat/' + unit.id, 'Open guided chat', 'dark')}
+    ${mode !== 'build' ? link('build/' + unit.id, 'Rebuild sentences') : link('quiz/' + unit.id, 'Practice replies')}
+    ${btn('restart', 'Play again')}${next ? link('chat/' + next.id, 'Next conversation →') : link('learn', 'All conversations')}</div></main>`
+  );
 }
 
-function renderUnitCardHtml(unit, showLevelPrefix = false) {
-  const st = getUnitStatus(unit.id);
-  const allDone = st.step1 && st.step2 && st.step3Count > 0;
-  const badgeSvg = unit.badge === 'chat' ? PD_ICONS.unitChat : PD_ICONS.unitBook;
-  const prefix = showLevelPrefix ? `${unit.level} · ` : '';
-
-  return `
-    <li class="pd-unit-card">
-      <div class="pd-unit-header">
-        <div class="pd-unit-title-wrap">
-          <span class="pd-unit-badge-icon">${badgeSvg}</span>
-          <h2 class="pd-unit-title">${prefix}Unit ${unit.unitNum}: ${unit.title}</h2>
-        </div>
-        ${allDone ? `<span class="pd-unit-done-label">Completed ✓</span>` : ''}
-      </div>
-      <p class="pd-unit-summary">${unit.summary}</p>
-
-      <ul class="pd-step-rows" role="list">
-        <li>
-          <button
-            class="pd-step-row-btn${st.step1 ? ' is-done' : ''}"
-            data-action="launch-step"
-            data-unit="${unit.id}"
-            data-step="1"
-          >
-            <span class="pd-step-row-text">
-              <strong>Step 1: Words</strong>
-              <span class="pd-step-row-detail">(${unit.vocabRowDetail})</span>
-            </span>
-            <span class="pd-step-row-right">
-              ${st.step1 ? `<span class="pd-step-check">✓</span>` : ''}
-              ${PD_ICONS.arrowRight}
-            </span>
-          </button>
-        </li>
-
-        <li>
-          <button
-            class="pd-step-row-btn${st.step2 ? ' is-done' : ''}"
-            data-action="launch-step"
-            data-unit="${unit.id}"
-            data-step="2"
-          >
-            <span class="pd-step-row-text">
-              <strong>Step 2: Grammar</strong>
-              <span class="pd-step-row-detail">(${unit.grammarRowDetail})</span>
-            </span>
-            <span class="pd-step-row-right">
-              ${st.step2 ? `<span class="pd-step-check">✓</span>` : ''}
-              ${PD_ICONS.arrowRight}
-            </span>
-          </button>
-        </li>
-
-        <li>
-          <button
-            class="pd-step-row-btn${st.step3Count > 0 ? ' is-done' : ''}"
-            data-action="launch-step"
-            data-unit="${unit.id}"
-            data-step="3"
-          >
-            <span class="pd-step-row-text">
-              <strong>Step 3: Practice</strong>
-              <span class="pd-step-row-detail">(${unit.practiceRowDetail})</span>
-            </span>
-            <span class="pd-step-row-right">
-              ${st.step3Count > 0 ? `<span class="pd-step-check">✓</span>` : ''}
-              ${PD_ICONS.arrowRight}
-            </span>
-          </button>
-        </li>
-      </ul>
-    </li>
-  `;
-}
-
-// Directory Views ("All Grammar" & "All Vocab" across N5–N1)
-function renderDirectoryScreen(kind) {
-  const isGrammar = kind === 'grammar';
-  const q = state.searchQuery.trim().toLowerCase();
-
-  return `
-    ${renderTopNavbar('gray')}
-    <main class="pd-roadmap-shell">
-      <h1 class="pd-roadmap-heading" style="margin-top:16px;">
-        ${isGrammar ? 'All Grammar Points (N5–N1)' : 'All Vocab Packs (N5–N1)'}
-      </h1>
-
-      <ul class="pd-unit-list" role="list">
-        ${LEVELS.map((lvl) => {
-          const units = getUnitsForLevel(lvl).filter((u) => {
-            if (!q) return true;
-            const hay = `${u.title} ${u.vocabRowDetail} ${u.grammarRowDetail}`.toLowerCase();
-            return hay.includes(q);
-          });
-          if (!units.length) return '';
-
-          return `
-            <li class="pd-unit-card">
-              <div class="pd-unit-header">
-                <div class="pd-unit-title-wrap">
-                  <span class="pd-unit-badge-icon">${isGrammar ? PD_ICONS.unitBook : PD_ICONS.unitChat}</span>
-                  <h2 class="pd-unit-title">JLPT ${lvl}</h2>
-                </div>
-              </div>
-              <p class="pd-unit-summary">
-                ${isGrammar ? `Click any ${lvl} grammar point to jump straight into its 1-minute lesson.` : `Click any ${lvl} 6-word pack to learn all 6 words in context.`}
-              </p>
-              <ul class="pd-step-rows" role="list">
-                ${units
-                  .map((u) => {
-                    const st = getUnitStatus(u.id);
-                    const done = isGrammar ? st.step2 : st.step1;
-                    return `
-                      <li>
-                        <button
-                          class="pd-step-row-btn${done ? ' is-done' : ''}"
-                          data-action="launch-step"
-                          data-unit="${u.id}"
-                          data-step="${isGrammar ? '2' : '1'}"
-                        >
-                          <span class="pd-step-row-text">
-                            <strong>Unit ${u.unitNum}:</strong>
-                            <span class="pd-step-row-detail">${isGrammar ? u.grammarRowDetail : u.vocabRowDetail}</span>
-                          </span>
-                          <span class="pd-step-row-right">
-                            ${done ? `<span class="pd-step-check">✓</span>` : ''}
-                            ${PD_ICONS.arrowRight}
-                          </span>
-                        </button>
-                      </li>`;
-                  })
-                  .join('')}
-              </ul>
-            </li>`;
-        }).join('')}
-      </ul>
-    </main>
-  `;
-}
-
-function renderTeachStepScreen(stepNum) {
-  const unit = getActiveUnit();
-  const isStep1 = stepNum === 1;
-  const t = isStep1 ? unit.teachVocab : unit.teachGrammar;
-  const st = getUnitStatus(unit.id);
-  const sceneCount = (unit.pools[st.poolIdx || 0] || unit.pools[0]).length;
-  const isA = state.teachSide === 'A';
-  const isB = state.teachSide === 'B';
-
-  const leftListHtml = isStep1
-    ? `<ul class="pd-vocab-teach-list">
-        ${(t.vocabItems || [])
-          .map(
-            (item) => `
-          <li class="pd-vocab-teach-row">
-            <div>
-              <span class="pd-vocab-chunk">${item.chunk}</span>
-              <span class="pd-vocab-reading">${item.reading}</span>
-            </div>
-            <div class="pd-vocab-gloss">${item.gloss}</div>
-          </li>`
-          )
-          .join('')}
-      </ul>`
-    : `<ul class="pd-snap-list">
-        ${(t.snaps || [])
-          .map(
-            (s) => `
-          <li class="pd-snap-item">
-            <span class="pd-snap-bullet">•</span>
-            <div>
-              <span class="pd-snap-jp">${s.jp}</span>
-              <span class="pd-snap-en">${s.en}</span>
-            </div>
-          </li>`
-          )
-          .join('')}
-      </ul>`;
-
-  const nextBtnHtml = isStep1
-    ? `<button class="pd-primary-pill" data-action="finish-step1-go-step2" data-unit="${unit.id}">
-        <span>Continue to Step 2: Grammar →</span>
-      </button>`
-    : `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
-        <button class="pd-primary-pill" data-action="finish-step2-go-step3" data-unit="${unit.id}">
-          <span>Continue to Step 3: Play ${sceneCount} Chats →</span>
-        </button>
-        <button class="pd-secondary-pill" data-action="launch-step" data-unit="${unit.id}" data-step="1">
-          ← Step 1: Words
-        </button>
-      </div>`;
-
-  return `
-    ${renderTopNavbar('yellow')}
-    <header class="pd-yellow-hero">
-      <div class="pd-yellow-hero-inner">
-        <h1 class="pd-hero-title">${t.heroTitle}</h1>
-        <div class="pd-hero-mini-art">
-          ${renderHeroMiniEmblem(unit.artKey)}
-        </div>
-        <nav class="pd-breadcrumb" aria-label="Breadcrumb">
-          <button data-action="go-roadmap">JLPT ${unit.level} Roadmap</button>
-          <span>›</span>
-          <span>Unit ${unit.unitNum}: ${unit.title}</span>
-          <span>›</span>
-          <strong>${isStep1 ? 'Step 1 of 3: Words' : 'Step 2 of 3: Grammar'}</strong>
-        </nav>
-      </div>
-    </header>
-
-    <main class="pd-teach-grid">
-      <section>
-        <h2 class="pd-teach-lead">${t.leadHtml}</h2>
-        <p class="pd-teach-body">${t.bodyHtml}</p>
-        ${leftListHtml}
-        ${nextBtnHtml}
-      </section>
-
-      <section aria-label="Interactive A/B comparison">
-        <div class="pd-ab-switch" role="tablist">
-          <button
-            class="pd-ab-option${isA ? ' is-active' : ''}"
-            data-action="flip-teach"
-            data-side="A"
-          >
-            ${isA ? '● ' : ''}${t.compareA.switchLabel}
-          </button>
-          <button
-            class="pd-ab-option${isB ? ' is-active' : ''}"
-            data-action="flip-teach"
-            data-side="B"
-          >
-            ${isB ? '● ' : ''}${t.compareB.switchLabel}
-          </button>
-        </div>
-
-        <div class="pd-lcd-stack">
-          <div class="pd-lcd-compare-card${isA ? ' is-active' : ''}" data-action="flip-teach" data-side="A">
-            <div class="pd-lcd-compare-left">
-              <div class="pd-lcd-compare-head">${t.compareA.head}</div>
-              <div class="pd-lcd-compare-note">${t.compareA.note}</div>
-              <div class="pd-lcd-hud-bar">
-                <span>A:Flip</span>
-              </div>
-            </div>
-            <div class="pd-lcd-compare-right">
-              ${renderTeachComparisonArt(t.compareA)}
-              ${isA ? `<span class="pd-lcd-corner-badge">A</span>` : ''}
-            </div>
-          </div>
-
-          <div class="pd-lcd-compare-card${isB ? ' is-active' : ''}" data-action="flip-teach" data-side="B">
-            <div class="pd-lcd-compare-left">
-              <div class="pd-lcd-compare-head">${t.compareB.head}</div>
-              <div class="pd-lcd-compare-note">${t.compareB.note}</div>
-              <div class="pd-lcd-hud-bar">
-                <span>A:Flip</span>
-              </div>
-            </div>
-            <div class="pd-lcd-compare-right">
-              ${renderTeachComparisonArt(t.compareB)}
-              ${isB ? `<span class="pd-lcd-corner-badge">B</span>` : ''}
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  `;
-}
-
-function renderChatStepScreen() {
-  const unit = getActiveUnit();
-  const scene = state.scenes[state.sceneIdx];
-  if (!scene) return renderRoadmapScreen();
-
-  const total = state.scenes.length;
-  const currentNum = state.sceneIdx + 1;
-  const progressPct = Math.round((currentNum / total) * 100);
-  const unseenTag = state.sessionPoolIndex > 0 ? ' · Fresh Unseen Set' : '';
-  const wordEntry = state.inspectedWord ? LEXICON[state.inspectedWord] : null;
-
-  return `
-    <header class="pd-chat-header">
-      <div class="pd-chat-header-inner">
-        <div class="pd-chat-header-left">
-          <button class="pd-brand" data-action="go-roadmap">kotoba</button>
-          <button class="pd-back-link" data-action="launch-step" data-unit="${unit.id}" data-step="2">
-            ← Step 2: Grammar
-          </button>
-        </div>
-
-        <div class="pd-chat-header-center">
-          <h1 class="pd-chat-header-title">${unit.teachGrammar.heroTitle}</h1>
-          <p class="pd-chat-header-sub">
-            Unit ${unit.unitNum} · Step 3 of 3 · Scene ${currentNum} of ${total} (${scene.title}${unseenTag})
-          </p>
-        </div>
-
-      </div>
-    </header>
-
-    <main class="pd-chat-stage">
-      <section aria-label="Conversation screen">
-        <div class="pd-lcd-chat-bezel">
-          <div class="pd-lcd-top-hud">
-            <div class="pd-lcd-hud-text">${scene.hud}</div>
-            <div class="pd-lcd-progress-track">
-              <div class="pd-lcd-progress-fill" style="width:${progressPct}%"></div>
-            </div>
-          </div>
-
-          <div class="pd-lcd-messages">
-            <div class="pd-msg-row">
-              <div class="pd-portrait-box">
-                ${renderPortraitSvg(scene.character, 'expectant')}
-              </div>
-              <div class="pd-bubble">
-                <span data-chat-line="incoming" lang="ja">${renderTokenizedJapanese(scene.incoming, state.inspectedWord)}</span>
-              </div>
-            </div>
-
-            ${
-              state.sentChoice
-                ? `
-              <div class="pd-msg-row is-player">
-                <div class="pd-bubble is-player">
-                  <span data-chat-line="player" lang="ja">${renderTokenizedJapanese(state.sentChoice.jp, state.inspectedWord)}</span>
-                </div>
-              </div>
-
-              <div class="pd-msg-row">
-                <div class="pd-portrait-box">
-                  ${renderPortraitSvg(scene.character, state.sentChoice.npcMood)}
-                </div>
-                <div class="pd-bubble">
-                  <span data-chat-line="reaction" lang="ja">${renderTokenizedJapanese(state.sentChoice.npcReply, state.inspectedWord)}</span>
-                </div>
-              </div>`
-                : ''
-            }
-          </div>
-
-          ${
-            state.sentChoice
-              ? `<div class="pd-lcd-feedback${state.sentChoice.correct ? ' is-success' : ''}">
-                  <span class="pd-lcd-feedback-icon">${state.sentChoice.correct ? '★' : '⚠'}</span>
-                  <div>${state.sentChoice.feedback}</div>
-                </div>`
-              : `<div class="pd-lcd-feedback">
-                  <span class="pd-lcd-feedback-icon">▸</span>
-                  <div>Pick a reply on the right—or tap any underlined Japanese word to inspect it.</div>
-                </div>`
-          }
-        </div>
-
-        ${
-          wordEntry
-            ? `<div class="pd-word-inspector">
-                <div class="pd-word-inspector-main">
-                  <span class="pd-word-surface">${state.inspectedWord}</span>
-                  <span class="pd-word-reading">${wordEntry.r}</span>
-                  <span class="pd-word-meaning">— ${wordEntry.m}</span>
-                  <div class="pd-word-note">${wordEntry.n}</div>
-                </div>
-              </div>`
-            : ''
-        }
-      </section>
-
-      <section aria-label="Reply choices">
-        <h2 class="pd-reply-heading">${scene.promptHeading}</h2>
-        <p class="pd-reply-context">
-          ${scene.promptContext}
-          ${state.triedKeys.length && !state.clearedScene ? ' <strong>Rewind and send the right nuance:</strong>' : ''}
-        </p>
-
-        <div class="pd-choice-list">
-          ${scene.choices
-            .map((choice) => {
-              const isTried = state.triedKeys.includes(choice.key);
-              const isSelected = !state.clearedScene && state.selectedKey === choice.key;
-              const isCorrectCleared = state.clearedScene && choice.correct;
-
-              let cardCls = 'pd-choice-card';
-              if (isCorrectCleared) cardCls += ' is-correct';
-              else if (isSelected) cardCls += ' is-selected';
-              else if (isTried) cardCls += ' is-tried';
-
-              let subText = '';
-              if (isTried) {
-                subText = choice.triedSub || 'Tried · Misunderstood!';
-              } else if (isCorrectCleared) {
-                subText = choice.sub || 'Cleared!';
-              } else if (choice.sub && choice.sub.startsWith('Confusable')) {
-                subText = choice.sub;
-              }
-
-              return `
-                <button
-                  class="${cardCls}"
-                  data-action="select-choice"
-                  data-key="${choice.key}"
-                >
-                  <span class="pd-choice-letter">${choice.key}</span>
-                  <div class="pd-choice-content">
-                    <div class="pd-choice-jp-row">
-                      <span class="pd-choice-jp">${choice.jp}</span>
-                      ${isSelected ? `<span class="pd-choice-pill-state">Selected</span>` : ''}
-                      ${isCorrectCleared ? `<span class="pd-choice-pill-state">Cleared</span>` : ''}
-                    </div>
-                    ${subText ? `<div class="pd-choice-sub">${subText}</div>` : ''}
-                  </div>
-                </button>`;
-            })
-            .join('')}
-        </div>
-
-        <div class="pd-reply-footer">
-          <div class="pd-reply-hint">
-            Tap any underlined Japanese word<br/>in chat to inspect reading & meaning
-          </div>
-          <button class="pd-primary-pill" data-action="submit-reply">
-            <span>${
-              state.clearedScene
-                ? state.sceneIdx + 1 < total
-                  ? 'Next Scene →'
-                  : 'Complete Unit →'
-                : 'Send Reply →'
-            }</span>
-          </button>
-        </div>
-      </section>
-    </main>
-  `;
-}
-
-function renderCompleteScreen() {
-  const unit = getActiveUnit();
-  const total = state.scenes.length;
-  const hasMultiplePools = unit.pools.length > 1;
-  const nextUnit = getNextUnitAfter(unit.id);
-
-  return `
-    ${renderTopNavbar('yellow')}
-    <main class="pd-container">
-      <div class="pd-complete-card">
-        <h1 class="pd-complete-title">
-          ${unit.level} Unit ${unit.unitNum} Complete!
-        </h1>
-        <p class="pd-complete-desc">
-          You cleared all <strong>${total} chat scenes</strong> (${state.firstTryCount}/${total} on the first try) in <strong>${unit.title}</strong>.
-          ${
-            hasMultiplePools
-              ? 'Want to prove you mastered the grammar rather than memorizing sentences? You can also run a fresh unseen set of chats.'
-              : ''
-          }
-        </p>
-        <div class="pd-complete-actions">
-          ${
-            nextUnit
-              ? `<button class="pd-primary-pill" data-action="launch-step" data-unit="${nextUnit.id}" data-step="1">
-                  Start Next: ${nextUnit.level} Unit ${nextUnit.unitNum} (${nextUnit.title}) →
-                </button>`
-              : ''
-          }
-          <button class="pd-secondary-pill" data-action="practice-again-unseen" data-unit="${unit.id}">
-            Practice Again (${hasMultiplePools ? 'Fresh Unseen Chats' : 'Shuffled Rematch'})
-          </button>
-          <button class="pd-secondary-pill" data-action="go-roadmap">
-            Back to ${unit.level} Roadmap
-          </button>
-        </div>
-      </div>
-    </main>
-  `;
-}
-
-function render() {
-  if (state.view !== 'step3-chat' && chatTyping) stopChatTyping();
-
-  if (state.view === 'all-grammar') {
-    appEl.innerHTML = renderDirectoryScreen('grammar');
-  } else if (state.view === 'all-vocab') {
-    appEl.innerHTML = renderDirectoryScreen('vocab');
-  } else if (state.view === 'step1-vocab') {
-    appEl.innerHTML = renderTeachStepScreen(1);
-  } else if (state.view === 'step2-grammar') {
-    appEl.innerHTML = renderTeachStepScreen(2);
-  } else if (state.view === 'step3-chat') {
-    appEl.innerHTML = renderChatStepScreen();
-    paintChatTyping();
-  } else if (state.view === 'complete') {
-    appEl.innerHTML = renderCompleteScreen();
+// Practice alternates the original scene pools. Rebuild draws combinations the
+// learner didn't send, keeping the utterance and its actual context together.
+function practiceSet() {
+  const stats = progress.practice[unit.id] || {};
+  let items;
+  if (mode === 'quiz') {
+    const idx = (stats.pool ?? old.stepStatus?.[unit.id]?.poolIdx ?? 0) % unit.pools.length;
+    items = shuffle(unit.pools[idx]).map((scene) => ({ ...scene, choices: shuffle(scene.choices) }));
   } else {
-    appEl.innerHTML = renderRoadmapScreen();
-  }
-
-  const searchInput = document.getElementById('pd-search-input');
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      const cursor = e.target.selectionStart;
-      state.searchQuery = val;
-      render();
-      const nextInput = document.getElementById('pd-search-input');
-      if (nextInput) {
-        nextInput.focus();
-        nextInput.setSelectionRange(cursor, cursor);
-      }
+    const history = [];
+    items = lesson.turns.map((make, i) => {
+      const t = make(history),
+        prev = s.history[i];
+      const combos = t.words.flatMap((_, w) => t.forms.map((_, f) => ({ w, f })));
+      const pick = shuffle(combos.filter((c) => c.w !== prev?.w || c.f !== prev?.f))[0];
+      history.push(pick);
+      const e = exchange(t, pick.w, pick.f);
+      const pieces = e.player.tokens.flatMap(({ jp }) =>
+        jp
+          .split(/^(には|では|について|を|が|は|で(?=いい|ごまか)|とは|と(?=思)|に(?=な)|ない(?=とも))/)
+          .filter(Boolean),
+      );
+      let tiles = shuffle(pieces);
+      if (tiles.join('') === e.player.jp) tiles.push(tiles.shift());
+      return { ...e, incoming: t.incoming, tiles, goal: t.goal };
     });
   }
+  quiz = { items, i: 0, score: 0, done: false };
+  resetQuestion();
 }
-
-// ==========================================================================
-// EVENT DELEGATION & KEYBOARD SHORTCUTS
-// ==========================================================================
-
-document.addEventListener('click', (e) => {
-  const wordSpan = e.target.closest('.pd-token');
-  if (wordSpan) {
-    e.stopPropagation();
-    const word = wordSpan.dataset.word;
-    playClickTone('tap');
-    state.inspectedWord = state.inspectedWord === word ? null : word;
-    render();
+function resetQuestion() {
+  Object.assign(quiz, { selected: null, order: [], sent: null, miss: false, correct: false, reveal: false });
+  word = null;
+}
+function practice() {
+  const q = quiz,
+    a = q.items[q.i],
+    total = q.items.length,
+    build = mode === 'build';
+  if (q.done) return finish('Practice complete', `<p>${q.score} of ${total} on the first try.</p>`);
+  let lines = message(
+      build ? a.incoming : { jp: a.incoming },
+      build ? lesson.character : a.character,
+      'expectant',
+    ),
+    panel = '';
+  if (q.sent) {
+    lines += message(q.sent.player) + message(q.sent.reaction, build ? lesson.character : a.character);
+  }
+  if (build) {
+    const tiles = (indices) => indices.map((i) => btn('tile', a.tiles[i], 'tile', i, 'lang="ja"')).join('');
+    panel = `<h2 class="pd-reply-heading">Rebuild the reply</h2><p class="pd-reply-context">${a.player.en}</p>
+      ${
+        q.correct
+          ? ''
+          : `<div class="tray" aria-label="Your sentence">${tiles(q.order) || 'Tap the pieces in order.'}</div>
+      <div class="actions">${tiles(a.tiles.map((_, i) => i).filter((i) => !q.order.includes(i)))}</div>
+      <p>${btn('reveal', q.reveal ? 'Hide answer' : 'Show answer')} ${q.reveal ? a.player.jp : ''}</p>`
+      }`;
+  } else {
+    panel = `<h2 class="pd-reply-heading">${a.promptHeading}</h2><p class="pd-reply-context">${a.promptContext}</p><div class="pd-choice-list">
+      ${a.choices
+        .map((c, i) =>
+          btn(
+            'select',
+            `<span class="pd-choice-letter">${'ABCDE'[i]}</span><span class="pd-choice-jp" lang="ja">${c.jp}</span>`,
+            'pd-choice-card ' + (q.selected === i ? (q.correct ? 'is-correct' : 'is-selected') : ''),
+            i,
+            pressed(q.selected === i) + (q.correct ? ' disabled' : ''),
+          ),
+        )
+        .join('')}</div>`;
+  }
+  const ready = build ? q.order.length === a.tiles.length : q.selected !== null;
+  panel += `<div class="actions">${btn('check', q.correct ? (q.i + 1 === total ? 'Finish practice →' : 'Next scene →') : 'Send reply →', 'pd-primary-pill', '', ready ? '' : 'disabled')}${link('chat/' + unit.id, 'Learn this topic')}</div>`;
+  const hint = q.sent
+    ? q.sent.why
+    : build && q.miss
+      ? 'That order doesn’t match the reply. Tap a piece to move it back and try again.'
+      : build
+        ? 'Tap a piece again to put it back.'
+        : 'Pick the reply that fits the situation.';
+  return (
+    header(build ? lesson.title : a.title, `Practice · ${unit.level} · ${q.i + 1} / ${total}`) +
+    `<main class="pd-chat-stage">${screen(build ? lesson.who : a.hud, q.i + Number(q.correct), total, lines, hint)}<section>${panel}</section></main>`
+  );
+}
+function check() {
+  const q = quiz,
+    a = q.items[q.i];
+  if (q.correct) {
+    if (++q.i === q.items.length) {
+      q.done = true;
+      const stats = (progress.practice[unit.id] ??= {});
+      stats.runs = (stats.runs || 0) + 1;
+      if (mode === 'quiz')
+        stats.pool = ((stats.pool ?? old.stepStatus?.[unit.id]?.poolIdx ?? 0) + 1) % unit.pools.length;
+      save();
+      tone('clear');
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    resetQuestion();
+    render(1);
     return;
   }
-
-  const target = e.target.closest('[data-action]');
-  if (!target) return;
-  const action = target.dataset.action;
-
-  switch (action) {
-    case 'go-roadmap':
-      playClickTone('tap');
-      state.view = 'roadmap';
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      render();
-      break;
-
-    case 'go-all-grammar':
-      playClickTone('tap');
-      state.view = 'all-grammar';
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      render();
-      break;
-
-    case 'go-all-vocab':
-      playClickTone('tap');
-      state.view = 'all-vocab';
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      render();
-      break;
-
-    case 'select-level':
-      playClickTone('tap');
-      state.selectedLevel = target.dataset.level || 'N4';
-      state.searchQuery = '';
-      progress.selectedLevel = state.selectedLevel;
-      saveProgress(progress);
-      render();
-      break;
-
-    case 'clear-search':
-      playClickTone('tap');
-      state.searchQuery = '';
-      render();
-      break;
-
-    case 'continue-upnext': {
-      const { unit, nextStep } = getUpNextForLevel(state.selectedLevel);
-      if (nextStep === 1) openStep1Vocab(unit.id);
-      else if (nextStep === 2) openStep2Grammar(unit.id, false);
-      else openStep3Chats(unit.id, { markStep2Done: false, advancePool: false });
-      break;
-    }
-
-    case 'launch-step': {
-      const unitId = target.dataset.unit || state.activeUnitId;
-      const step = Number(target.dataset.step || 1);
-      if (step === 1) openStep1Vocab(unitId);
-      else if (step === 2) openStep2Grammar(unitId, false);
-      else openStep3Chats(unitId, { markStep2Done: false, advancePool: false });
-      break;
-    }
-
-    case 'finish-step1-go-step2':
-      openStep2Grammar(target.dataset.unit || state.activeUnitId, true);
-      break;
-
-    case 'finish-step2-go-step3':
-      openStep3Chats(target.dataset.unit || state.activeUnitId, {
-        markStep2Done: true,
-        advancePool: false
-      });
-      break;
-
-    case 'practice-again-unseen':
-      openStep3Chats(target.dataset.unit || state.activeUnitId, {
-        markStep2Done: false,
-        advancePool: true
-      });
-      break;
-
-    case 'flip-teach':
-      state.teachSide = target.dataset.side || (state.teachSide === 'A' ? 'B' : 'A');
-      playClickTone('flip');
-      render();
-      break;
-
-    case 'select-choice': {
-      if (state.clearedScene) return;
-      playClickTone('tap');
-      state.selectedKey = target.dataset.key;
-      render();
-      break;
-    }
-
-    case 'submit-reply':
-      submitSelectedReply();
-      break;
-
-    default:
-      break;
+  if (mode === 'build') {
+    q.correct = q.order.map((i) => a.tiles[i]).join('') === a.player.jp;
+    q.sent = q.correct ? a : null;
+    if (!q.correct) q.order = [];
+  } else {
+    const c = a.choices[q.selected];
+    if (!c) return;
+    q.correct = c.correct;
+    q.sent = { player: { jp: c.jp }, reaction: { jp: c.npcReply, mood: c.npcMood }, why: c.feedback };
   }
-});
+  if (!q.correct) q.miss = true;
+  else if (!q.miss) q.score++;
+  word = null;
+  tone(q.correct ? 'clear' : 'oops');
+  render(q.sent ? 2 : 0);
+  bringChat();
+}
 
-document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  const key = e.key.toUpperCase();
-
-  if (state.view === 'step1-vocab' || state.view === 'step2-grammar') {
-    const unit = getActiveUnit();
-    if (key === 'A') {
-      state.teachSide = state.teachSide === 'A' ? 'B' : 'A';
-      playClickTone('flip');
-      render();
-    } else if (e.key === 'Enter') {
-      if (state.view === 'step1-vocab') openStep2Grammar(unit.id, true);
-      else openStep3Chats(unit.id, { markStep2Done: true, advancePool: false });
-    }
-  } else if (state.view === 'step3-chat') {
-    if (['A', 'B', 'C'].includes(key) && !state.clearedScene) {
-      const scene = state.scenes[state.sceneIdx];
-      const ch = scene?.choices.find((c) => c.key === key);
-      if (ch) {
-        playClickTone('tap');
-        state.selectedKey = key;
-        render();
+// Reveal only newly added lines. The completed DOM restores tappable chunks.
+// Cancelling restores full text before any other interaction or navigation.
+let restore;
+function stop() {
+  clearInterval(timer);
+  restore?.();
+  restore = null;
+}
+function animate(n) {
+  if (!n || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lines = [...app.querySelectorAll('[data-chat-line]')].slice(-n).map((el) => ({
+    el,
+    html: el.innerHTML,
+    chars: Array.from(el.textContent),
+    row: el.closest('.pd-msg-row'),
+  }));
+  if (!lines.length) return;
+  const box = app.querySelector('.pd-lcd-messages');
+  const finish = (l) => {
+    l.row.hidden = false;
+    l.el.removeAttribute('data-typing');
+    l.el.innerHTML = l.html;
+  };
+  restore = () => {
+    lines.forEach(finish);
+    box.scrollTop = box.scrollHeight;
+  };
+  lines.forEach((l, i) => {
+    l.row.hidden = i > 0;
+    l.el.textContent = '';
+    l.el.setAttribute('data-typing', '');
+  });
+  let i = 0,
+    j = 0;
+  timer = setInterval(() => {
+    const l = lines[i];
+    l.row.hidden = false;
+    const c = l.chars[j++];
+    l.el.textContent += c;
+    if (c.trim()) tone('type');
+    if (j === l.chars.length) {
+      finish(l);
+      j = 0;
+      if (++i === lines.length) {
+        clearInterval(timer);
+        restore = null;
       }
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      submitSelectedReply();
     }
+    box.scrollTop = box.scrollHeight;
+  }, 32);
+}
+function bringChat() {
+  const el = app.querySelector('.pd-lcd-chat-bezel');
+  if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+}
+function render(n = 0, preserve = false) {
+  stop();
+  const before = app.querySelector('.pd-lcd-messages')?.scrollTop;
+  const focus = document.activeElement;
+  tokens = [];
+  app.innerHTML = !unit ? home() : mode === 'chat' ? learnChat() : practice();
+  if (!unit) directory();
+  const box = app.querySelector('.pd-lcd-messages');
+  animate(n);
+  if (box) box.scrollTop = preserve ? before : box.scrollHeight;
+  if (preserve && focus?.dataset.act) {
+    [...app.querySelectorAll('[data-act]')]
+      .find((b) => b.dataset.act === focus.dataset.act && b.dataset.v === focus.dataset.v)
+      ?.focus({ preventScroll: true });
+  }
+}
+function route() {
+  const [path, id] = location.hash.slice(1).split('/');
+  mode = path || 'learn';
+  word = null;
+  help = null;
+  unit = ['chat', 'quiz', 'build'].includes(mode) ? UNITS.find((u) => u.id === id) : null;
+  if (unit) {
+    lesson = LESSONS[id];
+    progress.level = unit.level;
+    s = progress.sessions[id] || fresh();
+    if (mode === 'chat') {
+      progress.sessions[id] = s;
+      progress.last = id;
+    } else practiceSet();
+    save();
+  } else modeHome = mode === 'practice' ? 'practice' : 'learn';
+  render(unit && !(mode === 'chat' && (s.done || s.sent)) ? 1 : 0);
+  window.scrollTo(0, 0);
+}
+app.addEventListener('input', (e) => {
+  if (e.target.id === 'search') {
+    query = e.target.value;
+    directory();
   }
 });
-
-window.addEventListener('scroll', () => {
-  const nav = document.getElementById('pd-navbar');
-  if (nav) {
-    nav.classList.toggle('scrolled', window.scrollY > 8);
+app.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && word) {
+    word = null;
+    render(0, true);
   }
 });
-
-function escapeAttr(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;');
-}
-
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-render();
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act],[data-word],a,summary');
+  if (!b) {
+    stop();
+    return;
+  }
+  const act = b.dataset.act,
+    v = b.dataset.v,
+    k = Number(v);
+  stop();
+  if (b.matches('a')) {
+    tone('flip');
+    return;
+  }
+  if (b.matches('summary')) return;
+  if (b.dataset.word) {
+    const key = b.dataset.word,
+      x = LEXICON[key];
+    word = { jp: key, reading: x.r, en: x.m, note: x.n };
+    render(0, true);
+    return;
+  }
+  if (act === 'sound') {
+    progress.muted = !progress.muted;
+    save();
+    tone('tap');
+    render(0, true);
+    return;
+  }
+  tone('tap');
+  switch (act) {
+    case 'level':
+      progress.level = v;
+      query = '';
+      save();
+      break;
+    case 'filter':
+      filter = v;
+      break;
+    case 'word':
+      word = word?.jp === tokens[k].jp ? null : tokens[k];
+      render(0, true);
+      return;
+    case 'close':
+      word = null;
+      render(0, true);
+      return;
+    case 'help':
+      help = !showing();
+      render(0, true);
+      return;
+    case 'w':
+    case 'f':
+      s[act] = k;
+      word = null;
+      save();
+      render(0, true);
+      return;
+    case 'send': {
+      if (s.sent || s.f === null) return;
+      const t = current(),
+        faded = !showing();
+      s.history.push({ w: s.w, f: s.f, faded });
+      s.sent = true;
+      word = null;
+      progress.seen[t.forms[s.f].jp] = true;
+      progress.words[t.words[s.w].jp] = true;
+      save();
+      render(2);
+      bringChat();
+      return;
+    }
+    case 'compare': {
+      if (!s.sent || s.done) return;
+      s.history.pop();
+      s.sent = false;
+      s.f = 1 - s.f;
+      help = true;
+      word = null;
+      save();
+      render();
+      bringChat();
+      return;
+    }
+    case 'rewind': {
+      const h = s.history[k];
+      if (!h) return;
+      s.history.length = k;
+      Object.assign(s, { sent: false, done: false, w: h.w, f: h.f });
+      word = null;
+      help = true;
+      save();
+      render();
+      bringChat();
+      return;
+    }
+    case 'next':
+      if (!s.sent) return;
+      word = null;
+      help = null;
+      if (s.history.length === lesson.turns.length) {
+        s.done = true;
+        s.completed = true;
+        tone('clear');
+      } else Object.assign(s, { sent: false, w: 0, f: null });
+      save();
+      render(s.done ? 0 : 1);
+      if (s.done) window.scrollTo(0, 0);
+      else bringChat();
+      return;
+    case 'restart':
+      if (mode === 'chat') {
+        s = progress.sessions[unit.id] = { ...fresh(), completed: s.completed };
+        save();
+      } else practiceSet();
+      word = null;
+      help = null;
+      render(1);
+      window.scrollTo(0, 0);
+      return;
+    case 'select':
+      if (!quiz.correct) quiz.selected = k;
+      render(0, true);
+      return;
+    case 'tile':
+      quiz.order = quiz.order.includes(k) ? quiz.order.filter((i) => i !== k) : [...quiz.order, k];
+      render(0, true);
+      return;
+    case 'reveal':
+      quiz.reveal = !quiz.reveal;
+      if (quiz.reveal) quiz.miss = true;
+      break;
+    case 'check':
+      check();
+      return;
+    default:
+      return;
+  }
+  render(0, true);
+});
+window.addEventListener('hashchange', route);
+route();
