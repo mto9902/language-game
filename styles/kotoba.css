@@ -1722,3 +1722,22 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .guided-reply > span[lang="ja"] {font-weight:500}
 .guided-reply strong {font-weight:800}
 .guided-replies .gesture {margin-top:1px}
+
+/* Keep the chat frame steady while the transcript grows. */
+.thread.is-guided {flex:1}
+.thread.is-guided .conversation {flex:1}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-replies .guided-replies > * {
+    animation: reply-arrival 230ms cubic-bezier(.22,.61,.36,1) both;
+  }
+  .reveal-replies .guided-reply:nth-child(2) {animation-delay:90ms}
+  .reveal-replies .guided-reply:nth-child(3) {animation-delay:190ms}
+  .reveal-replies .gesture {animation-delay:270ms}
+
+  @keyframes reply-arrival {
+    from {opacity:0; transform:translateY(7px); visibility:hidden}
+    to {opacity:1; transform:translateY(0); visibility:visible}
+  }
+}
+

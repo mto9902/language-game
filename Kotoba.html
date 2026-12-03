@@ -2039,6 +2039,25 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .guided-reply strong {font-weight:800}
 .guided-replies .gesture {margin-top:1px}
 
+/* Keep the chat frame steady while the transcript grows. */
+.thread.is-guided {flex:1}
+.thread.is-guided .conversation {flex:1}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-replies .guided-replies > * {
+    animation: reply-arrival 230ms cubic-bezier(.22,.61,.36,1) both;
+  }
+  .reveal-replies .guided-reply:nth-child(2) {animation-delay:90ms}
+  .reveal-replies .guided-reply:nth-child(3) {animation-delay:190ms}
+  .reveal-replies .gesture {animation-delay:270ms}
+
+  @keyframes reply-arrival {
+    from {opacity:0; transform:translateY(7px); visibility:hidden}
+    to {opacity:1; transform:translateY(0); visibility:visible}
+  }
+}
+
+
 </style>
 </head>
 <body>
@@ -5927,7 +5946,7 @@ function message(line, who, mood, index = -1, why = '') {
 function thread(title, sub, lines, tail) {
   return (
     header(title, sub) +
-    `<main class="thread"><section class="pd-lcd-messages conversation" tabindex="0" aria-label="Conversation">
+    `<main class="thread${mode === 'chat' ? ' is-guided' : ''}"><section class="pd-lcd-messages conversation" tabindex="0" aria-label="Conversation">
  ${lines}<div class="thread-tail">${tail}</div></section></main>`
   );
 }
@@ -5972,27 +5991,67 @@ function incoming(t, i) {
   const bubble = message(t.incoming, lesson.character, 'expectant');
   return cue ? `<div data-beat><div class="time-cue">${cue}</div>${bubble}</div>` : bubble;
 }
+function sentMessages(turn, reply, index) {
+  const result = exchange(turn, reply.w, reply.f);
+  return (
+    message(result.player, null, null, index, result.why) +
+    message(result.reaction, lesson.character, result.reaction.mood, -1, result.why)
+  );
+}
+function learnTail() {
+  if (!s.done) return guidedReplies(current());
+  const next = UNITS[UNITS.indexOf(unit) + 1];
+  return `<div class="ending"><small>Conversation complete</small>${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('learn', 'All conversations →', 'dark')}</div>`;
+}
 function learnChat() {
   let lines = '';
   for (let i = 0; i < s.history.length; i++) {
-    const t = getTurn(i),
-      h = s.history[i],
-      e = exchange(t, h.w, h.f);
-    lines +=
-      incoming(t, i) +
-      message(e.player, null, null, i, e.why) +
-      message(e.reaction, lesson.character, e.reaction.mood, -1, e.why);
+    const turn = getTurn(i);
+    lines += incoming(turn, i) + sentMessages(turn, s.history[i], i);
   }
-  let tail;
-  if (s.done) {
-    const next = UNITS[UNITS.indexOf(unit) + 1];
-    tail = `<div class="ending"><small>Conversation complete</small>${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('learn', 'All conversations →', 'dark')}</div>`;
-  } else {
-    const t = current();
-    lines += incoming(t, s.history.length);
-    tail = guidedReplies(t);
+  if (!s.done) lines += incoming(current(), s.history.length);
+  return thread(lesson.title, lesson.who + ' · ' + unit.level, lines, learnTail());
+}
+
+function appendReply(button, turn, option, index) {
+  const tail = app.querySelector('.thread-tail');
+  if (!tail) {
+    render(s.done ? 1 : 2);
+    return;
   }
-  return thread(lesson.title, lesson.who + ' · ' + unit.level, lines, tail);
+
+  // The header and earlier messages stay mounted, including the scroll area.
+  const origin = button.getBoundingClientRect();
+  const initialColor = getComputedStyle(button).backgroundColor;
+  app.querySelectorAll('.annotation, .thread-menu').forEach((entry) => entry.remove());
+  app.querySelectorAll('.pd-token.is-inspected, .thread-more[aria-expanded="true"]').forEach((entry) => {
+    entry.classList.remove('is-inspected');
+    entry.setAttribute('aria-expanded', 'false');
+  });
+
+  const sent = sentMessages(turn, option, index);
+  const next = s.done ? '' : incoming(current(), index + 1);
+  tail.insertAdjacentHTML('beforebegin', sent + next);
+  tail.classList.remove('reveal-replies');
+  tail.innerHTML = learnTail();
+
+  animate(s.done ? 1 : 2, true);
+  if (reducedMotion()) {
+    const conversation = tail.parentElement;
+    conversation.scrollTop = conversation.scrollHeight;
+    return;
+  }
+  const bubble = app.querySelector(`[data-sent="${index}"]`);
+  if (!bubble) return;
+  const destination = bubble.getBoundingClientRect();
+  const offset = origin.top - destination.top;
+  bubble.animate(
+    [
+      { transform: `translateY(${offset}px)`, backgroundColor: initialColor, color: '#141310' },
+      { transform: 'translateY(0)', backgroundColor: '#0e0d0b', color: '#fff' },
+    ],
+    { duration: 230, easing: 'cubic-bezier(.22, .61, .36, 1)' },
+  );
 }
 function finish(title, body) {
   return thread(
@@ -6113,8 +6172,11 @@ function stop() {
   restore?.();
   restore = null;
 }
-function animate(n) {
-  if (!n || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+function reducedMotion() {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+function animate(n, continuing = false) {
+  if (!n || reducedMotion()) return;
   const lines = [...app.querySelectorAll('[data-chat-line]')].slice(-n).map((el) => ({
     el,
     html: el.innerHTML,
@@ -6129,8 +6191,13 @@ function animate(n) {
   const track = () => {
     follow = box.scrollHeight - box.clientHeight - box.scrollTop < 48;
   };
-  const bottom = () => {
-    if (follow) box.scrollTop = box.scrollHeight;
+  const stopFollowing = () => {
+    follow = false;
+  };
+  const bottom = (smooth = false) => {
+    if (!follow) return;
+    if (smooth) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    else box.scrollTop = box.scrollHeight;
   };
   const finish = (l) => {
     l.row.hidden = false;
@@ -6139,24 +6206,35 @@ function animate(n) {
   };
   restore = () => {
     box.removeEventListener('scroll', track);
+    box.removeEventListener('wheel', stopFollowing);
+    box.removeEventListener('touchmove', stopFollowing);
+    box.removeEventListener('pointerdown', stopFollowing);
     lines.forEach(finish);
     tail.hidden = false;
+    if (mode === 'chat') tail.classList.add('reveal-replies');
     if (feedback) feedback.hidden = false;
-    bottom();
+    bottom(mode === 'chat');
   };
   tail.hidden = true;
   if (feedback) feedback.hidden = true;
   lines.forEach((l, i) => {
-    l.row.hidden = i > 0;
+    l.row.hidden = continuing || i > 0;
     l.el.textContent = '';
     l.el.setAttribute('data-typing', '');
   });
   let i = 0,
     j = 0;
-  bottom();
-  box.addEventListener('scroll', track);
+  if (continuing) {
+    box.addEventListener('wheel', stopFollowing, { passive: true });
+    box.addEventListener('touchmove', stopFollowing, { passive: true });
+    box.addEventListener('pointerdown', stopFollowing);
+  } else {
+    bottom();
+    box.addEventListener('scroll', track);
+  }
   function tick() {
     const l = lines[i];
+    const entering = l.row.hidden;
     l.row.hidden = false;
     const c = l.chars[j++];
     l.el.textContent += c;
@@ -6172,10 +6250,11 @@ function animate(n) {
       }
       delay = mode === 'chat' ? 950 : i === 1 ? 240 : 720;
     }
-    bottom();
+    if (!continuing) bottom();
+    else if (entering || j === 0) bottom(true);
     timer = setTimeout(tick, delay);
   }
-  timer = setTimeout(tick, mode === 'chat' && n > 1 ? 240 : 32);
+  timer = setTimeout(tick, continuing ? 240 : 32);
 }
 function clearExtras() {
   word = null;
@@ -6239,7 +6318,6 @@ app.addEventListener('keydown', (e) => {
 });
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act],[data-word],[data-sent],a,summary');
-  stop();
   if (!b) {
     if (menu || word) {
       clearExtras();
@@ -6247,6 +6325,7 @@ app.addEventListener('click', (e) => {
     }
     return;
   }
+  stop();
   const act = b.dataset.act,
     v = b.dataset.v,
     k = Number(v);
@@ -6317,7 +6396,8 @@ app.addEventListener('click', (e) => {
       return;
     case 'reply': {
       if (s.done) return;
-      const option = replyOptions(current())[k];
+      const turn = current();
+      const option = replyOptions(turn)[k];
       if (!option) return;
       s.history.push(option);
       s.done = s.history.length === lesson.turns.length;
@@ -6325,7 +6405,7 @@ app.addEventListener('click', (e) => {
       delete s.retry;
       clearExtras();
       save();
-      render(s.done ? 1 : 2);
+      appendReply(b, turn, option, s.history.length - 1);
       return;
     }
     case 'rewind': {
