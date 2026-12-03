@@ -1762,3 +1762,17 @@ legend {padding:0;font-size:16px;font-weight:700;margin-bottom:8px}
 .word-popup p {margin:6px 0}
 .word-popup .related {font-size:13px}
 
+
+.quick-reply .pd-token {cursor:inherit}
+.touch-send,.touch-lookup-hint {display:none}
+@media (any-pointer: coarse) {
+  .touch-send {display:block;margin-top:5px;font-size:13px;font-weight:600}
+  .touch-lookup-hint {display:inline}
+}
+
+
+.quick-reply .pd-token.is-inspected {background:var(--lcd-ink);color:var(--white)}
+@media (any-pointer: coarse) {
+  .mouse-reply-hint {display:none}
+}
+

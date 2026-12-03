@@ -84,12 +84,12 @@ assert.doesNotMatch(
   root.innerHTML,
   /Keep chatting|Try this wording|How it came across|pd-chat-stage|send-arrow|data-act="pick"/,
 );
-assert.match(root.innerHTML, /財布<strong>を忘れた<\/strong>/);
-assert.match(root.innerHTML, /財布<strong>を忘れちゃった<\/strong>/);
+assert.match(root.innerHTML, /財布<\/span><strong[^>]*>を忘れた<\/strong>/);
+assert.match(root.innerHTML, /財布<\/span><strong[^>]*>を忘れちゃった<\/strong>/);
 click('reply', 1);
 assert.match(root.innerHTML, /What did you miss/);
-assert.match(root.innerHTML, /<strong>終電<\/strong>を逃しちゃった/);
-assert.match(root.innerHTML, /<strong>バス<\/strong>を逃しちゃった/);
+assert.match(root.innerHTML, /<strong[^>]*>終電<\/strong><span[^>]*>を逃しちゃった/);
+assert.match(root.innerHTML, /<strong[^>]*>バス<\/strong><span[^>]*>を逃しちゃった/);
 start();
 assert.match(root.innerHTML, /What did you miss/);
 click('reply', 1);
@@ -148,9 +148,10 @@ for (const u of UNITS) {
     for (const unused of u.pools[pool]) {
       const a = u.pools.flat().find((x) => root.innerHTML.includes('>' + x.title + '</h1>'));
       const answer = a.choices.find((c) => c.correct).jp;
-      const buttons = [
-        ...root.innerHTML.matchAll(/data-act="select" data-v="(\d+)"[^>]*>.*?lang="ja">([^<]+)/g),
-      ];
+      const buttons = Array.from(
+        root.innerHTML.matchAll(/data-act="select" data-v="(\d+)"[^>]*>(.*?)<\/button>/g),
+        ([, id, body]) => [body, id, body.split('<span class="touch-send">')[0].replace(/<[^>]+>/g, '')],
+      );
       click('select', buttons.find((x) => x[2] !== answer)[1]);
       click('select', buttons.find((x) => x[2] === answer)[1]);
       assert.match(root.innerHTML, /Next scene|Finish practice/);
@@ -186,7 +187,7 @@ const anchor = {
   removeAttribute() {},
   getBoundingClientRect: () => ({ top: 84, bottom: 110, left: 22, width: 55 }),
   closest(selector) {
-    if (selector === '.speech') return { append: (element) => (popup = element) };
+    if (selector === '.speech, .thread-tail') return { append: (element) => (popup = element) };
     if (selector === '.thread') return { getBoundingClientRect: () => ({ top: 60 }) };
     return this;
   },
@@ -199,3 +200,23 @@ assert.equal(root.innerHTML, conversationBeforeHover);
 handlers.keydown({ key: 'Escape' });
 assert.equal(popup, null);
 console.log('Word hover preserves the chat layout and stays clear of the header.');
+
+// Suggested replies preview the grammar without sending the reply.
+go('chat/n1-u1');
+click('rewind', 0);
+const suggested = root.innerHTML.match(/<strong class="pd-token" data-token="(\d+)">を余儀なくされました/);
+assert.ok(suggested);
+anchor.dataset.token = suggested[1];
+const beforeReplyHover = root.innerHTML;
+handlers.pointerover({ target: anchor, pointerType: 'mouse' });
+assert.match(popup.innerHTML, /をよぎなくされました/);
+assert.match(popup.innerHTML, /was forced into/);
+assert.equal(root.innerHTML, beforeReplyHover);
+handlers.keydown({ key: 'Escape' });
+handlers.click({ target: anchor, pointerType: 'touch', detail: 1 });
+assert.match(popup.innerHTML, /was forced into/);
+assert.equal(root.innerHTML, beforeReplyHover);
+handlers.keydown({ key: 'Escape' });
+click('reply', 0);
+assert.match(root.innerHTML, /data-sent="0"/);
+console.log('Suggested replies support lookup before sending.');

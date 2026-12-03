@@ -205,6 +205,7 @@ function header(title, sub) {
 let wordPopup = null;
 let dismissTimer;
 const wordAnchor = '[data-token], [data-word]';
+let lastPointerType;
 
 function closeWord() {
   clearTimeout(dismissTimer);
@@ -272,7 +273,9 @@ function showWord(anchor, pinned = false) {
     <div class="word-meaning">${esc(term.en)}</div>
     ${pinned ? wordDetails(info) : ''}
     ${pinned && index >= 0 ? btn('rewind', '↶ Change reply', 'link word-rewind', index) : ''}`;
-  anchor.closest('.speech').append(panel);
+  // Keep the overlay outside the animated reply button.
+  const host = anchor.closest('.speech, .thread-tail');
+  host.append(panel);
   anchor.classList.add('is-inspected');
   anchor.setAttribute('aria-describedby', panel.id);
   if (pinned) anchor.setAttribute('aria-expanded', 'true');
@@ -285,6 +288,9 @@ function inWordPopup(target) {
   return !!wordPopup && !!target && (wordPopup.anchor.contains(target) || wordPopup.panel.contains(target));
 }
 
+app.addEventListener('pointerdown', (e) => {
+  lastPointerType = e.pointerType;
+});
 app.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse') return;
   if (inWordPopup(e.target)) clearTimeout(dismissTimer);
@@ -314,14 +320,19 @@ window.addEventListener(
 );
 window.addEventListener('resize', closeWord);
 
+function tokenMarkup(term, line, index, why, highlight = false, preview = false) {
+  const id = tokens.push({ term, line, index, why }) - 1;
+  const attrs = `class="pd-token" data-token="${id}"`;
+  if (preview) {
+    // The reply itself is already a button.
+    const tag = highlight ? 'strong' : 'span';
+    return `<${tag} ${attrs}>${esc(term.jp)}</${tag}>`;
+  }
+  return `<button ${attrs} aria-label="${esc(term.jp)} · look up">${esc(term.jp)}</button>`;
+}
 function message(line, who, mood, index = -1, why = '') {
   const jp = line.tokens
-    ? line.tokens
-        .map((term) => {
-          const id = tokens.push({ term, line, index, why }) - 1;
-          return `<button class="pd-token" data-token="${id}" aria-label="${esc(term.jp)} · look up">${term.jp}</button>`;
-        })
-        .join('')
+    ? line.tokens.map((term) => tokenMarkup(term, line, index, why)).join('')
     : renderTokenizedJapanese(line.jp);
   const show = mode !== 'chat' || !progress.hideEnglish;
   const translation = line.en && show ? `<div class="translation">${line.en}</div>` : '';
@@ -346,6 +357,7 @@ function replyOptions(turn) {
   }
   return turn.forms.map((_, f) => ({ w: s.retry?.w ?? 0, f }));
 }
+const touchSend = '<span class="touch-send">Send reply →</span>';
 function guidedReplies(turn) {
   const options = replyOptions(turn);
   const focus = turn.replyFocus ? 0 : 1;
@@ -356,17 +368,17 @@ function guidedReplies(turn) {
       .map(({ w, f }, i) => {
         const { player } = exchange(turn, w, f);
         const japanese = player.tokens
-          .map(({ jp }, j) => (j === focus ? `<strong>${jp}</strong>` : jp))
+          .map((term, j) => tokenMarkup(term, player, -1, '', j === focus, true))
           .join('');
         return btn(
           'reply',
-          `<span lang="ja">${japanese}</span>${progress.hideEnglish ? '' : `<span class="translation">${player.en}</span>`}`,
+          `<span lang="ja">${japanese}</span>${progress.hideEnglish ? touchSend : `<span class="translation">${player.en}</span>`}`,
           'quick-reply guided-reply',
           i,
         );
       })
       .join('')}
-    ${s.history.length === 0 ? '<small class="gesture">Tap a reply to send it.</small>' : ''}
+    ${s.history.length === 0 ? '<small class="gesture"><span class="mouse-reply-hint">Tap a reply to send it.</span><span class="touch-lookup-hint">Tap Japanese to look it up. Tap the rest to send.</span></small>' : ''}
   </div>`;
 }
 function incoming(t, i) {
@@ -507,7 +519,7 @@ function practice() {
      <p>${btn('reveal', q.reveal ? 'Hide answer' : 'Show answer')} ${q.reveal ? a.player.jp : ''}</p></div>`;
   } else {
     tail = `<div class="quick-replies"><small class="gesture">${a.promptHeading} · Tap to reply</small>
-    ${a.choices.map((c, i) => btn('select', `<span lang="ja">${c.jp}</span>`, 'quick-reply', i)).join('')}</div>`;
+    ${a.choices.map((c, i) => btn('select', `<span lang="ja">${renderTokenizedJapanese(c.jp, { inline: true })}</span>${touchSend}`, 'quick-reply', i)).join('')}</div>`;
   }
   return thread(build ? lesson.title : a.title, `Practice · ${q.i + 1} / ${total}`, lines, tail);
 }
@@ -709,7 +721,9 @@ app.addEventListener('keydown', (e) => {
 });
 app.addEventListener('click', (e) => {
   const anchor = e.target.closest(wordAnchor) ?? e.target.closest('[data-sent]')?.querySelector(wordAnchor);
-  if (anchor) {
+  const pointerType = e.pointerType || lastPointerType;
+  const touch = e.detail !== 0 && (pointerType === 'touch' || pointerType === 'pen');
+  if (anchor && (!anchor.closest('.quick-reply') || touch)) {
     const open = !(wordPopup?.anchor === anchor && wordPopup.pinned);
     if (open) {
       showWord(anchor, true);

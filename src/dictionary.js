@@ -117,7 +117,8 @@ export const LEXICON = {
 
 const SORTED_KEYS = Object.keys(LEXICON).sort((a, b) => b.length - a.length);
 
-export function renderTokenizedJapanese(text, inspectedKey = null) {
+export function renderTokenizedJapanese(text, { inline = false } = {}) {
+  const tag = inline ? 'span' : 'button';
   let html = '';
   let i = 0;
   while (i < text.length) {
@@ -129,8 +130,7 @@ export function renderTokenizedJapanese(text, inspectedKey = null) {
       }
     }
     if (matched) {
-      const isSelected = inspectedKey === matched ? ' is-inspected' : '';
-      html += `<button class="pd-token${isSelected}" data-word="${matched}">${matched}</button>`;
+      html += `<${tag} class="pd-token" data-word="${matched}">${matched}</${tag}>`;
       i += matched.length;
     } else {
       html += escapeHtml(text[i]);
