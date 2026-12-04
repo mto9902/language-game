@@ -238,12 +238,18 @@ function warmupWords() {
 
 function renderWarmup() {
   const { step } = warmup;
-  const dots = warmupSteps.map((_, i) => i === step ? '●' : '○').join(' ');
+  const dots = warmupSteps.map((label, i) => btn(
+    'warmup-step',
+    i === step ? '●' : '○',
+    'warmup-dot',
+    i,
+    `aria-label="Step ${i + 1} of 3 · ${label}"${i === step ? ' aria-current="step"' : ''}`,
+  )).join('');
   const cards = [warmupFormula, warmupMoments, warmupWords];
   return header(lesson.title, `Step ${step + 1} of 3 · ${warmupSteps[step]}`) +
     `<main class="warmup">
       <section class="warmup-lcd" aria-label="${warmupSteps[step]}">
-        <div class="warmup-dots" role="img" aria-label="Step ${step + 1} of 3">${dots}</div>
+        <div class="warmup-dots" role="group" aria-label="Warmup steps">${dots}</div>
         ${cards[step]()}
       </section>
       ${btn('warmup-next', step === warmupSteps.length - 1 ? 'Start Practice →' : 'Next →', 'dark warmup-next')}
@@ -714,6 +720,8 @@ app.addEventListener('click', (e) => {
   if (warmup) {
     if (act === 'warmup-next') {
       moveWarmup(1);
+    } else if (act === 'warmup-step' && warmupSteps[k] && k !== warmup.step) {
+      moveWarmup(k - warmup.step);
     } else if (act === 'warmup-form' && lesson.warmup.forms[k]) {
       warmup.form = k;
       render(0, true);

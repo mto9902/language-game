@@ -158,7 +158,8 @@ for (const u of UNITS) {
   const before = storage.get(storageKey);
   go('warmup/' + u.id);
   assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
-  assert.match(root.innerHTML, /● ○ ○/);
+  assert.equal((root.innerHTML.match(/data-act="warmup-step"/g) || []).length, 3);
+  assert.match(root.innerHTML, /data-act="warmup-step" data-v="0"[^>]*aria-current="step">●/);
   const skip = root.innerHTML.match(/class="warmup-skip" href="#([^"]+)">Skip/)[1];
   assert.equal(skip, 'chat/' + u.id);
   const [first, second] = LESSONS[u.id].warmup.forms;
@@ -168,18 +169,26 @@ for (const u of UNITS) {
 
   click('warmup-next');
   assert.match(root.innerHTML, /Step 2 of 3 · When to use which/);
-  assert.match(root.innerHTML, /○ ● ○/);
+  assert.match(root.innerHTML, /data-act="warmup-step" data-v="1"[^>]*aria-current="step">●/);
   assert.equal((root.innerHTML.match(/class="warmup-panel warmup-moment"/g) || []).length, 2);
   press('ArrowLeft');
   assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
   press('ArrowRight');
   press('Enter');
   assert.match(root.innerHTML, /Step 3 of 3 · Words/);
-  assert.match(root.innerHTML, /○ ○ ●/);
+  assert.match(root.innerHTML, /data-act="warmup-step" data-v="2"[^>]*aria-current="step">●/);
   assert.match(root.innerHTML, /Start Practice →/);
   assert.equal((root.innerHTML.match(/data-act="warmup-word"/g) || []).length, 6);
   assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 0);
   click('warmup-word', 1);
+  assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 1);
+  click('warmup-step', 0);
+  assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
+  assert.ok(root.innerHTML.includes(`<mark>${second.exampleEnd}</mark>`));
+  click('warmup-step', 1);
+  assert.match(root.innerHTML, /Step 2 of 3 · When to use which/);
+  click('warmup-step', 2);
+  assert.match(root.innerHTML, /Step 3 of 3 · Words/);
   assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 1);
   click('warmup-word', 1);
   assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 0);
@@ -202,7 +211,7 @@ for (const u of UNITS) {
 }
 go('warmup/unknown');
 assert.match(root.innerHTML, /Find a conversation/);
-console.log('All ten warmups, grammar and word toggles, keyboard controls, Skip, and fresh starts passed.');
+console.log('All ten warmups, step buttons, grammar and word toggles, keyboard controls, Skip, and fresh starts passed.');
 
 storage.set(storageKey, JSON.stringify({
   level: 'N5', muted: true, hideEnglish: true, last: 'n5-u2',
