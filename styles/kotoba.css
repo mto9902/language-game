@@ -1,9 +1,9 @@
 /* Conversation directory and thread. Shared colors and the navbar live in playdate-tokens-and-base.css. */
 
 .pd-roadmap-shell {
-  max-width: 900px;
+  max-width: 1034px;
   margin: 0 auto;
-  padding: 6px 24px 72px;
+  padding: 18px 24px 72px;
 }
 
 /* Internal JLPT Level Nav — adapted from nav.internal-nav in navbar.b76fabc7fa57.css */
@@ -44,18 +44,27 @@
 .pd-upnext-hero {
   background-color: var(--blue);
   color: var(--white);
-  border-radius: 16px;
-  padding: 26px 28px;
-  margin-bottom: 26px;
+  border-radius: 20px;
+  padding: 30px 32px;
+  margin-bottom: 30px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 26px;
+  gap: 24px;
   align-items: center;
 }
 
+.progress-kicker {
+  margin: 0 0 5px;
+  color: #e7f2ff;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
 .pd-upnext-title {
-  margin: 0 0 10px;
-  font-size: 27px;
+  margin: 0 0 7px;
+  font-size: clamp(27px, 3.8vw, 34px);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -63,8 +72,8 @@
 }
 
 .pd-upnext-desc {
-  margin: 0 0 18px;
-  font-size: 17.5px;
+  margin: 0 0 24px;
+  font-size: 18px;
   line-height: 1.48;
   color: rgba(255, 255, 255, 0.94);
 }
@@ -90,24 +99,59 @@
   filter: brightness(1.04);
 }
 
+.progress-stamps {
+  align-self: center;
+  min-width: 0;
+  padding: 14px 18px;
+  color: var(--lcd-ink);
+  background:
+    linear-gradient(146deg, transparent 35%, var(--lcd-paper) 35% 61%, transparent 61%),
+    radial-gradient(#14131022 1px, transparent 1px) 0 0 / 3px 3px var(--lcd-paper);
+  border: 3px solid var(--lcd-ink);
+  border-radius: 13px;
+}
+
+.stamp-row {
+  display: grid;
+  grid-template-columns: 2.25em minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  font: 16px/20px var(--font-pixel);
+}
+
+.stamp-marks {display:flex;flex-wrap:wrap;gap:4px 6px;padding-block:3px}
+.stamp-dot {
+  display:block;
+  flex:0 0 14px;
+  height:14px;
+  border:2px solid var(--lcd-ink);
+  border-radius:50%;
+}
+.stamp-dot.is-finished {background:var(--lcd-ink)}
+
 .pd-unit-list {
   list-style: none;
   margin: 16px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
 }
 
 .pd-unit-card {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  align-items:center;
+  gap:16px;
   background-color: var(--card-bg);
-  border-radius: 16px;
-  padding: 24px 28px 26px;
+  border-radius: 20px;
+  padding: 27px 32px;
 }
 
 .pd-lcd-hud-text {
   font-family: var(--font-pixel);
-  font-size: 14.5px;
+  margin-bottom: 5px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: #141310;
@@ -228,27 +272,37 @@ a {color:inherit;text-decoration:none}
 button {cursor:pointer;color:inherit}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {outline:3px solid var(--purple);outline-offset:3px}
 
-.actions,.topic-title,.finder {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topic-title,.finder {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 
 .sound,.link {border:0;background:transparent;font-size:15px;font-weight:700;padding:6px 0}
 .link,summary {text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .link:hover,summary:hover {color:var(--purple)}
 .sound {border:1.5px solid currentColor;padding:7px 13px;border-radius:30px}
-.preview {background:var(--lcd-paper);background-image:radial-gradient(#0001 1px,transparent 0);background-size:3px 3px;border:3px solid #141310;border-radius:12px;padding:16px;display:grid;gap:14px;color:#141310}
-.preview .pd-bubble {font-size:17px}
 .finder {justify-content:space-between}
-.finder h1,.topic-title h2 {margin:0;font-size:24px;letter-spacing:-.025em}
-.finder input {border:1.5px solid var(--text);border-radius:30px;padding:10px 18px;font-size:16px;width:340px;max-width:100%}
-.level-tag {background:var(--brand-yellow);padding:4px 9px;border-radius:7px;font-weight:800}
-.completion-mark {color:var(--dark-gray);font-size:16px}
-.pd-unit-card p {line-height:1.55;margin:9px 0}
-.patterns {font-weight:700;font-size:19px}
-.actions {margin-top:18px}
+.finder h1,.topic-title h2 {margin:0;font-size:clamp(21px, 3.1vw, 27px);letter-spacing:-.03em;line-height:1.25}
+.finder input {border:1px solid var(--text);border-radius:30px;padding:11px 18px;font-size:16px;width:395px;max-width:100%;min-height:44px;background:var(--white)}
+.topic-title {gap:7px;color:var(--lcd-ink)}
+.level-tag {background:var(--brand-yellow);padding:3px 7px;border-radius:7px;font-weight:800;font-size:14px}
+.completion-mark {color:var(--lcd-ink);font-size:17px}
+.card-copy {min-width:0;overflow-wrap:anywhere}
+.card-summary {font-size:17px;line-height:1.5;margin:8px 0}
+.patterns {color:var(--dark-gray);font-size:15px;line-height:1.5;margin:0}
 .dark {display:inline-block;padding:11px 20px;background:var(--text);color:white;border-radius:30px;font-weight:700}
 .dark:hover {background:var(--purple)}
+.card-play {display:grid;place-items:center;min-height:44px;background:var(--black);white-space:nowrap}
+.card-play:hover {background:var(--screen-black)}
 .gloss {line-height:1.65;margin:12px 0}
 .gloss div {padding:6px 0;border-bottom:1px dotted var(--subtler)}
 .gloss span {color:var(--dark-gray)}
+.conversation-chapter + .conversation-chapter {margin-top:25px}
+.conversation-chapter > h2 {margin:16px 0 -5px;font-size:17px}
+.curriculum-roadmap {margin-top:26px;padding:15px 0;border-top:1px solid var(--subtler)}
+.curriculum-roadmap summary {font-weight:700}
+.curriculum-roadmap p {line-height:1.6;margin:6px 0}
+.curriculum-roadmap ul {list-style:none;margin:14px 0 0;padding:0}
+.curriculum-roadmap li {padding:12px 0;border-top:1px solid var(--subtler)}
+.curriculum-roadmap small {display:block;margin-top:4px}
+.curriculum-roadmap small,.roadmap-count {color:var(--dark-gray)}
 
 .pd-bubble {min-width:0;overflow-wrap:anywhere}
 .translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
@@ -261,13 +315,18 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
   .pd-roadmap-shell {padding:16px 14px 42px}
   .pd-level-strip {gap:4px;margin-top:0}
   .pd-level-tab {padding:8px 12px}
-  .pd-unit-card {padding:20px}
+  .pd-unit-card {padding:20px;gap:12px}
   .finder input {width:100%}
   .pd-portrait-box {width:46px;height:46px}
   .pd-bubble {font-size:18px;padding:9px 10px}
   .pd-brand {font-size:25px}
   .pd-navbar-inner {gap:6px}
   .sound {font-size:13px;padding:7px 9px}
+}
+@media(max-width:420px){
+  .pd-upnext-hero,.pd-unit-card {padding:16px}
+  .card-play {padding-inline:13px}
+  .card-summary {font-size:15px}
 }
 @media(max-width:720px){.pd-navbar-inner {padding:10px 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

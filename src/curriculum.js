@@ -16,7 +16,7 @@ export const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Ordering & Polite Preferences',
-    summary: 'Choosing drinks & food warmly without accidentally sounding lukewarm.',
+    summary: 'Order coffee, tea, and cake.',
     heroBlurb:
       'Learn 6 cafe & ordering words first, flip between 〜をください, 〜がいい, and 〜でいい, then play real cafe and izakaya chats.',
     vocabRowDetail: '水 · コーヒー · 紅茶 · おすすめ · メニュー · 注文する — 6 words',
@@ -255,7 +255,7 @@ export const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'At the Konbini & Register',
-    summary: 'Paying in cash, realizing you are 100 yen short, and declining plastic bags.',
+    summary: 'Pay in cash, check change, and decline a bag.',
     heroBlurb:
       'Learn the 6 checkout words every shop in Japan uses, master 足りない vs 足りる and 〜はいりません, then handle 3 register scenarios.',
     vocabRowDetail: '会計 · 現金 · 袋 · レシート · お釣り · 足りる — 6 words',
@@ -458,7 +458,7 @@ export const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Plans & Intentional State',
-    summary: 'Talking about reservations, notes, and things arranged ahead of time.',
+    summary: 'Get the room and drinks ready for guests.',
     heroBlurb:
       'Learn 6 everyday setup words first, flip between 〜ている and 〜てある, then put both together in 5 real chats.',
     vocabRowDetail: '窓 · 鍵 · 予約する · 席 · 冷やす · メモ — 6 words',
@@ -811,7 +811,7 @@ export const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Accidental Mistakes & "Oops!"',
-    summary: 'Apologizing for slip-ups, forgotten wallets, and missed last trains.',
+    summary: 'Explain a forgotten wallet and a missed train.',
     heroBlurb:
       'Learn 6 everyday mishap words first, see how 〜てしまう (〜ちゃう) adds remorse compared to plain past, then survive 3 awkward chats.',
     vocabRowDetail: '財布 · 忘れる · 終電 · 逃す · ケーキ · 立て替える — 6 words',
@@ -1016,7 +1016,7 @@ export const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Running Late & Making Excuses',
-    summary: 'Oversleeping, traffic jams, barely making deadlines, and calling out dodges.',
+    summary: 'Explain why you’re late and whether you’ll make it.',
     heroBlurb:
       'Master 6 high-frequency N3 lateness words as one chaotic morning, compare 〜に間に合う vs 〜でごまかす, then play 4 workplace & cafe chats.',
     vocabRowDetail: '寝坊する · 渋滞 · 遅刻する · 間に合う · 言い訳 · ごまかす — 6 words',
@@ -1294,7 +1294,7 @@ export const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Social Subtext & Reading the Room',
-    summary: 'Softening refusals without hurting friends and clicking clues together.',
+    summary: 'Clear up why you turned down an invitation.',
     heroBlurb:
       'Learn 6 social-nuance words first, separate 〜わけじゃない ("it\'s not that...") from 〜わけだ ("no wonder!"), then navigate 2 tricky chats.',
     vocabRowDetail: '嫌い · 誤解 · 断る · 出張 · 家賃 · 納得する — 6 words',
@@ -1460,7 +1460,7 @@ export const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Polite Refusals & Risk Warnings',
-    summary: 'Declining unreasonable client requests without accidentally agreeing to them.',
+    summary: 'Decline a steep discount and explain the risk.',
     heroBlurb:
       'Learn 6 N2 business & risk words first, master the razor-thin line between 〜かねる and 〜かねない, then survive client & newsroom chats.',
     vocabRowDetail: '承諾する · 予算 · 半額 · 信用 · 失う · 訴訟 — 6 words',
@@ -1623,7 +1623,7 @@ export const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Negotiations & Deadlocks',
-    summary: 'Proposing compromises, reaching mutual agreement, or watching talks collapse.',
+    summary: 'Offer a compromise when negotiations stall.',
     heroBlurb:
       'Learn 6 core N2 deal-making words as one tense negotiation, pair them with 〜ざるを得ない, and resolve 2 boardroom crises.',
     vocabRowDetail: '交渉する · 条件 · 譲る · 妥協案 · 合意 · 白紙に戻る — 6 words',
@@ -1788,7 +1788,7 @@ export const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Crisis Decisions & Hedged Statements',
-    summary: 'Reading executive leaks and writing high-register crisis announcements.',
+    summary: 'Explain what funding cuts mean for a project.',
     heroBlurb:
       'Learn 6 N1 crisis & strategy words first, master 〜を余儀なくされる vs 〜とは限らない, then handle 2 executive briefing scenes.',
     vocabRowDetail: '凍結 · 撤退 · 資金難 · 中止 · 最優先 · 再開 — 6 words',
@@ -1951,7 +1951,7 @@ export const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Corporate Scandals & Press Conferences',
-    summary: 'Tracking a scandal from cover-up and whistleblower exposure to resignation.',
+    summary: 'Discuss a scandal and a possible resignation.',
     heroBlurb:
       'Master 6 tough N1 kanji compounds as the 6 stages of one scandal, pair them with 〜とはいえ vs 〜ないとも限らない, and write investigative headlines.',
     vocabRowDetail: '不祥事 · 隠蔽する · 発覚する · 釈明する · 責任逃れ · 辞任する — 6 words',
@@ -2107,3 +2107,201 @@ export const UNITS = [
     ]
   }
 ];
+
+// Home roadmap targets. A chapter's chats list points only to published units.
+export const ROADMAP = {
+  N5: {
+    target: 32,
+    points: 85,
+    description: 'Everyday survival: cafés, konbini, transit, and polite requests.',
+    chapters: [
+      {
+        title: 'Foundations & Identity', target: 5,
+        topics: 'は vs. が · です / じゃない · これ・それ・あれ · の possession · も / と / や',
+      },
+      {
+        title: 'Places, Time & Existence', target: 6,
+        topics: 'いる vs. ある · に vs. で · へ / から / まで · Position words (前・後・中) · Frequency adverbs · Time markers',
+      },
+      {
+        title: 'Ordering, Shopping & Requests', target: 6,
+        topics: '〜をください / 〜がいい / 〜でいい · 足りる / 〜はいりません · 〜たい vs. 〜ほしい · 〜ましょう vs. 〜ませんか · 〜てください vs. 〜ないでください · Counters and prices',
+        chats: ['n5-u1', 'n5-u2'],
+      },
+      {
+        title: 'Descriptions & Comparisons', target: 5,
+        topics: 'い vs. な adjectives · 〜より〜のほうが · 一番 · 〜くなる / 〜になる · とても vs. あまり〜ない',
+      },
+      {
+        title: 'Connecting Actions & Reasons', target: 6,
+        topics: '〜て chaining · 〜ている (ongoing vs. state) · 〜から vs. 〜ので · 〜けど / 〜が · 〜たり〜たり · 〜てから vs. 〜前に',
+      },
+      {
+        title: 'Rules, Permissions & Plans', target: 4,
+        topics: '〜てもいい vs. 〜てはいけない · 〜なければならない · 〜つもり · 〜たことがある',
+      },
+    ],
+  },
+  N4: {
+    target: 48,
+    points: 133,
+    description: 'Daily life, favors, mishaps, and social nuance.',
+    chapters: [
+      {
+        title: 'States & Preparation', target: 6,
+        topics: '〜ている vs. 〜てある · 〜ておく · 〜てしまう / 〜ちゃう · 〜てみる · 〜てくる vs. 〜ていく · Transitive and intransitive pairs',
+        chats: ['n4-u1', 'n4-u2'],
+      },
+      {
+        title: 'Giving, Receiving & Favors', target: 6,
+        topics: 'あげる / くれる / もらう · 〜てあげる / 〜てくれる / 〜てもらう · 〜ていただけますか · 〜なさい · Polite requests and commands',
+      },
+      {
+        title: 'Conditionals', target: 6,
+        topics: '〜と · 〜ば · 〜たら · 〜なら · 〜ても / 〜でも · 〜ばいい',
+      },
+      {
+        title: 'Ability, Guesswork & Hearsay', target: 7,
+        topics: 'Potential (〜られる / 〜える) · 〜ことができる · 〜そうだ (appearance and hearsay) · 〜ようだ / 〜みたい · 〜かもしれない vs. 〜はずだ · 〜と思う',
+      },
+      {
+        title: 'Voice & Difficulty', target: 6,
+        topics: 'Passive (〜られる) · Causative (〜させる) · Causative-passive (〜させられる) · 〜にくい vs. 〜やすい · 〜すぎる',
+      },
+      {
+        title: 'Keigo Basics', target: 6,
+        topics: 'Honorific (お〜になる, いらっしゃる) · Humble (お〜する, 参る) · 〜でしょうか · 〜ございます · Shop and office politeness',
+      },
+      {
+        title: 'Limits & Timing', target: 6,
+        topics: '〜あいだ vs. 〜あいだに · 〜ばかり · 〜しか〜ない vs. 〜だけ · 〜はじめる / 〜おわる / 〜つづける · 〜ところ',
+      },
+      {
+        title: 'Decisions & Goals', target: 5,
+        topics: 'Volitional (〜よう) · 〜ことにする vs. 〜ことになる · 〜ようにする vs. 〜ようになる · 〜ために vs. 〜ように',
+      },
+    ],
+  },
+  N3: {
+    target: 62,
+    points: 182,
+    description: 'Workplace bridge, reading the room, excuses, and storytelling.',
+    chapters: [
+      {
+        title: 'Subtext & Conclusions', target: 8,
+        topics: '〜わけじゃない / 〜わけだ / 〜わけがない · 〜わけではない · 〜はずがない · 〜にちがいない · 〜らしい vs. 〜っぽい',
+        chats: ['n3-u2'],
+      },
+      {
+        title: 'Deadlines, Timing & Mishaps', target: 8,
+        topics: '〜に間に合う / 〜でごまかす · 〜ところだ / 〜たところ · 〜たとたん · 〜うちに · 〜最中に · 〜たびに · 〜きり',
+        chats: ['n3-u1'],
+      },
+      {
+        title: 'Cause, Blame & Credit', target: 8,
+        topics: '〜おかげで vs. 〜せいで · 〜ために · 〜によって · 〜ことから · 〜あまり · 〜だけに',
+      },
+      {
+        title: 'Contrast & Concession', target: 8,
+        topics: '〜のに · 〜くせに · 〜わりに · 〜にもかかわらず · 〜反面 · 〜一方で · 〜といっても',
+      },
+      {
+        title: 'Advice & Obligation', target: 8,
+        topics: '〜べきだ / 〜べきではない · 〜ほうがいい · 〜ことはない · 〜わけにはいかない · 〜しかない · 〜ずにはいられない',
+      },
+      {
+        title: 'Scope & Comparisons', target: 8,
+        topics: '〜ほど · 〜くらい · 〜ばかりでなく · 〜に対して · 〜に比べて · 〜ほど〜ない · 〜にわたって',
+      },
+      {
+        title: 'Tendencies & Impressions', target: 7,
+        topics: '〜がち · 〜気味 · 〜っけ · 〜ふりをする · 〜っぱなし · 〜かけ · 〜っぽい',
+      },
+      {
+        title: 'Framing & Quoting', target: 7,
+        topics: '〜とのことだ · 〜というより · 〜といえば · 〜に関して · 〜にとって · 〜として · 〜をもとに',
+      },
+    ],
+  },
+  N2: {
+    target: 68,
+    points: 198,
+    description: 'Client emails, boardroom negotiations, news, and formal logic.',
+    chapters: [
+      {
+        title: 'Refusals, Risks & Necessity', target: 9,
+        topics: '〜かねる vs. 〜かねない · 〜ざるを得ない vs. 〜に越したことはない · 〜ないわけにはいかない · 〜恐れがある · 〜まい',
+        chats: ['n2-u1'],
+      },
+      {
+        title: 'Conditions & Exceptions', target: 9,
+        topics: '〜限り / 〜ない限り · 〜上で / 〜上は · 〜にあたって / 〜に際して · 〜を抜きにして · 〜はともかく / 〜はさておき',
+        chats: ['n2-u2'],
+      },
+      {
+        title: 'Change & Consequences', target: 9,
+        topics: '〜に伴って · 〜につれて · 〜にしたがって · 〜次第 · 〜あげく · 〜末に · 〜ばかりに · 〜からには',
+      },
+      {
+        title: 'Paradox & Contrast', target: 9,
+        topics: '〜どころか / 〜どころではない · 〜ものの · 〜ながら（も） · 〜つつ（も） · 〜かと思いきや · 〜にしては · 〜割に',
+      },
+      {
+        title: 'Standards & Perspective', target: 8,
+        topics: '〜に基づいて · 〜に応じて · 〜に沿って · 〜をめぐって · 〜を通じて / 〜を通して · 〜にかけては · 〜に限って',
+      },
+      {
+        title: 'Emphasis & Inevitability', target: 8,
+        topics: '〜てたまらない / 〜てならない · 〜に決まっている · 〜にすぎない · 〜にほかならない · 〜ばかりだ · 〜一方だ',
+      },
+      {
+        title: 'Formal Reporting', target: 8,
+        topics: '〜とされている · 〜といった · 〜をはじめ · 〜はもちろん · 〜のみならず · 〜に加えて · 〜にあたって',
+      },
+      {
+        title: 'Nuanced Endings', target: 8,
+        topics: '〜ものだ (general truth, nostalgia, advice) · 〜ことだ · 〜ないことはない · 〜て初めて · 〜っこない · 〜抜きで',
+      },
+    ],
+  },
+  N1: {
+    target: 80,
+    points: 254,
+    description: 'Executive briefings, investigative journalism, policy, and high-register nuance.',
+    chapters: [
+      {
+        title: 'Crisis, Force & Hedging', target: 10,
+        topics: '〜を余儀なくされる vs. 〜とは限らない · 〜とはいえ vs. 〜ないとも限らない · 〜を禁じ得ない · 〜に堪えない · 〜べく · 〜んばかりに',
+        chats: ['n1-u1', 'n1-u2'],
+      },
+      {
+        title: 'Immediate Triggers & Conditions', target: 10,
+        topics: '〜や否や · 〜が早いか · 〜なり · 〜そばから · 〜とあれば / 〜とあって · 〜ないことには · 〜を皮切りに / 〜を契機に',
+      },
+      {
+        title: 'High-Register Concession', target: 10,
+        topics: '〜であれ / 〜であろうと · 〜にしたところで · 〜てまで · 〜ものを · 〜ならまだしも · 〜とはいえ · 〜ながらも',
+      },
+      {
+        title: 'Strong Negation & Impossibility', target: 10,
+        topics: '〜べくもない · 〜ようがない · 〜ものか / 〜もんか · 〜に足らない · 〜とは言い難い · 〜に及ばない',
+      },
+      {
+        title: 'Scope & Extremes', target: 10,
+        topics: '〜に至るまで · 〜はもとより · 〜はおろか · 〜を問わず · 〜いかんにかかわらず · 〜極まりない · 〜の至り / 〜の極み',
+      },
+      {
+        title: 'Standards & Basis', target: 10,
+        topics: '〜に即して · 〜を踏まえて · 〜に照らして · 〜いかんだ · 〜に足る · 〜からして / 〜からすると',
+      },
+      {
+        title: 'Formal Emotion & Conviction', target: 10,
+        topics: '〜てやまない · 〜に忍びない · 〜に難くない · 〜ずにはおかない · 〜ないではおかない · 〜きらいがある',
+      },
+      {
+        title: 'Editorial & Narrative Style', target: 10,
+        topics: '〜たる · 〜が最後 · 〜始末だ · 〜ずくめ · 〜まみれ · 〜めく · 〜ぶる · 〜ごとき · 〜ともなく · 〜ながらに',
+      },
+    ],
+  },
+};

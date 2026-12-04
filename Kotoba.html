@@ -317,9 +317,9 @@ textarea {
 /* Conversation directory and thread. Shared colors and the navbar live in playdate-tokens-and-base.css. */
 
 .pd-roadmap-shell {
-  max-width: 900px;
+  max-width: 1034px;
   margin: 0 auto;
-  padding: 6px 24px 72px;
+  padding: 18px 24px 72px;
 }
 
 /* Internal JLPT Level Nav — adapted from nav.internal-nav in navbar.b76fabc7fa57.css */
@@ -360,18 +360,27 @@ textarea {
 .pd-upnext-hero {
   background-color: var(--blue);
   color: var(--white);
-  border-radius: 16px;
-  padding: 26px 28px;
-  margin-bottom: 26px;
+  border-radius: 20px;
+  padding: 30px 32px;
+  margin-bottom: 30px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 26px;
+  gap: 24px;
   align-items: center;
 }
 
+.progress-kicker {
+  margin: 0 0 5px;
+  color: #e7f2ff;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
 .pd-upnext-title {
-  margin: 0 0 10px;
-  font-size: 27px;
+  margin: 0 0 7px;
+  font-size: clamp(27px, 3.8vw, 34px);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -379,8 +388,8 @@ textarea {
 }
 
 .pd-upnext-desc {
-  margin: 0 0 18px;
-  font-size: 17.5px;
+  margin: 0 0 24px;
+  font-size: 18px;
   line-height: 1.48;
   color: rgba(255, 255, 255, 0.94);
 }
@@ -406,24 +415,59 @@ textarea {
   filter: brightness(1.04);
 }
 
+.progress-stamps {
+  align-self: center;
+  min-width: 0;
+  padding: 14px 18px;
+  color: var(--lcd-ink);
+  background:
+    linear-gradient(146deg, transparent 35%, var(--lcd-paper) 35% 61%, transparent 61%),
+    radial-gradient(#14131022 1px, transparent 1px) 0 0 / 3px 3px var(--lcd-paper);
+  border: 3px solid var(--lcd-ink);
+  border-radius: 13px;
+}
+
+.stamp-row {
+  display: grid;
+  grid-template-columns: 2.25em minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  font: 16px/20px var(--font-pixel);
+}
+
+.stamp-marks {display:flex;flex-wrap:wrap;gap:4px 6px;padding-block:3px}
+.stamp-dot {
+  display:block;
+  flex:0 0 14px;
+  height:14px;
+  border:2px solid var(--lcd-ink);
+  border-radius:50%;
+}
+.stamp-dot.is-finished {background:var(--lcd-ink)}
+
 .pd-unit-list {
   list-style: none;
   margin: 16px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
 }
 
 .pd-unit-card {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  align-items:center;
+  gap:16px;
   background-color: var(--card-bg);
-  border-radius: 16px;
-  padding: 24px 28px 26px;
+  border-radius: 20px;
+  padding: 27px 32px;
 }
 
 .pd-lcd-hud-text {
   font-family: var(--font-pixel);
-  font-size: 14.5px;
+  margin-bottom: 5px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: #141310;
@@ -544,27 +588,37 @@ a {color:inherit;text-decoration:none}
 button {cursor:pointer;color:inherit}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {outline:3px solid var(--purple);outline-offset:3px}
 
-.actions,.topic-title,.finder {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topic-title,.finder {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 
 .sound,.link {border:0;background:transparent;font-size:15px;font-weight:700;padding:6px 0}
 .link,summary {text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .link:hover,summary:hover {color:var(--purple)}
 .sound {border:1.5px solid currentColor;padding:7px 13px;border-radius:30px}
-.preview {background:var(--lcd-paper);background-image:radial-gradient(#0001 1px,transparent 0);background-size:3px 3px;border:3px solid #141310;border-radius:12px;padding:16px;display:grid;gap:14px;color:#141310}
-.preview .pd-bubble {font-size:17px}
 .finder {justify-content:space-between}
-.finder h1,.topic-title h2 {margin:0;font-size:24px;letter-spacing:-.025em}
-.finder input {border:1.5px solid var(--text);border-radius:30px;padding:10px 18px;font-size:16px;width:340px;max-width:100%}
-.level-tag {background:var(--brand-yellow);padding:4px 9px;border-radius:7px;font-weight:800}
-.completion-mark {color:var(--dark-gray);font-size:16px}
-.pd-unit-card p {line-height:1.55;margin:9px 0}
-.patterns {font-weight:700;font-size:19px}
-.actions {margin-top:18px}
+.finder h1,.topic-title h2 {margin:0;font-size:clamp(21px, 3.1vw, 27px);letter-spacing:-.03em;line-height:1.25}
+.finder input {border:1px solid var(--text);border-radius:30px;padding:11px 18px;font-size:16px;width:395px;max-width:100%;min-height:44px;background:var(--white)}
+.topic-title {gap:7px;color:var(--lcd-ink)}
+.level-tag {background:var(--brand-yellow);padding:3px 7px;border-radius:7px;font-weight:800;font-size:14px}
+.completion-mark {color:var(--lcd-ink);font-size:17px}
+.card-copy {min-width:0;overflow-wrap:anywhere}
+.card-summary {font-size:17px;line-height:1.5;margin:8px 0}
+.patterns {color:var(--dark-gray);font-size:15px;line-height:1.5;margin:0}
 .dark {display:inline-block;padding:11px 20px;background:var(--text);color:white;border-radius:30px;font-weight:700}
 .dark:hover {background:var(--purple)}
+.card-play {display:grid;place-items:center;min-height:44px;background:var(--black);white-space:nowrap}
+.card-play:hover {background:var(--screen-black)}
 .gloss {line-height:1.65;margin:12px 0}
 .gloss div {padding:6px 0;border-bottom:1px dotted var(--subtler)}
 .gloss span {color:var(--dark-gray)}
+.conversation-chapter + .conversation-chapter {margin-top:25px}
+.conversation-chapter > h2 {margin:16px 0 -5px;font-size:17px}
+.curriculum-roadmap {margin-top:26px;padding:15px 0;border-top:1px solid var(--subtler)}
+.curriculum-roadmap summary {font-weight:700}
+.curriculum-roadmap p {line-height:1.6;margin:6px 0}
+.curriculum-roadmap ul {list-style:none;margin:14px 0 0;padding:0}
+.curriculum-roadmap li {padding:12px 0;border-top:1px solid var(--subtler)}
+.curriculum-roadmap small {display:block;margin-top:4px}
+.curriculum-roadmap small,.roadmap-count {color:var(--dark-gray)}
 
 .pd-bubble {min-width:0;overflow-wrap:anywhere}
 .translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
@@ -577,13 +631,18 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
   .pd-roadmap-shell {padding:16px 14px 42px}
   .pd-level-strip {gap:4px;margin-top:0}
   .pd-level-tab {padding:8px 12px}
-  .pd-unit-card {padding:20px}
+  .pd-unit-card {padding:20px;gap:12px}
   .finder input {width:100%}
   .pd-portrait-box {width:46px;height:46px}
   .pd-bubble {font-size:18px;padding:9px 10px}
   .pd-brand {font-size:25px}
   .pd-navbar-inner {gap:6px}
   .sound {font-size:13px;padding:7px 9px}
+}
+@media(max-width:420px){
+  .pd-upnext-hero,.pd-unit-card {padding:16px}
+  .card-play {padding-inline:13px}
+  .card-summary {font-size:15px}
 }
 @media(max-width:720px){.pd-navbar-inner {padding:10px 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -902,7 +961,7 @@ const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Ordering & Polite Preferences',
-    summary: 'Choosing drinks & food warmly without accidentally sounding lukewarm.',
+    summary: 'Order coffee, tea, and cake.',
     heroBlurb:
       'Learn 6 cafe & ordering words first, flip between 〜をください, 〜がいい, and 〜でいい, then play real cafe and izakaya chats.',
     vocabRowDetail: '水 · コーヒー · 紅茶 · おすすめ · メニュー · 注文する — 6 words',
@@ -1141,7 +1200,7 @@ const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'At the Konbini & Register',
-    summary: 'Paying in cash, realizing you are 100 yen short, and declining plastic bags.',
+    summary: 'Pay in cash, check change, and decline a bag.',
     heroBlurb:
       'Learn the 6 checkout words every shop in Japan uses, master 足りない vs 足りる and 〜はいりません, then handle 3 register scenarios.',
     vocabRowDetail: '会計 · 現金 · 袋 · レシート · お釣り · 足りる — 6 words',
@@ -1344,7 +1403,7 @@ const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Plans & Intentional State',
-    summary: 'Talking about reservations, notes, and things arranged ahead of time.',
+    summary: 'Get the room and drinks ready for guests.',
     heroBlurb:
       'Learn 6 everyday setup words first, flip between 〜ている and 〜てある, then put both together in 5 real chats.',
     vocabRowDetail: '窓 · 鍵 · 予約する · 席 · 冷やす · メモ — 6 words',
@@ -1697,7 +1756,7 @@ const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Accidental Mistakes & "Oops!"',
-    summary: 'Apologizing for slip-ups, forgotten wallets, and missed last trains.',
+    summary: 'Explain a forgotten wallet and a missed train.',
     heroBlurb:
       'Learn 6 everyday mishap words first, see how 〜てしまう (〜ちゃう) adds remorse compared to plain past, then survive 3 awkward chats.',
     vocabRowDetail: '財布 · 忘れる · 終電 · 逃す · ケーキ · 立て替える — 6 words',
@@ -1902,7 +1961,7 @@ const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Running Late & Making Excuses',
-    summary: 'Oversleeping, traffic jams, barely making deadlines, and calling out dodges.',
+    summary: 'Explain why you’re late and whether you’ll make it.',
     heroBlurb:
       'Master 6 high-frequency N3 lateness words as one chaotic morning, compare 〜に間に合う vs 〜でごまかす, then play 4 workplace & cafe chats.',
     vocabRowDetail: '寝坊する · 渋滞 · 遅刻する · 間に合う · 言い訳 · ごまかす — 6 words',
@@ -2180,7 +2239,7 @@ const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Social Subtext & Reading the Room',
-    summary: 'Softening refusals without hurting friends and clicking clues together.',
+    summary: 'Clear up why you turned down an invitation.',
     heroBlurb:
       'Learn 6 social-nuance words first, separate 〜わけじゃない ("it\'s not that...") from 〜わけだ ("no wonder!"), then navigate 2 tricky chats.',
     vocabRowDetail: '嫌い · 誤解 · 断る · 出張 · 家賃 · 納得する — 6 words',
@@ -2346,7 +2405,7 @@ const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Polite Refusals & Risk Warnings',
-    summary: 'Declining unreasonable client requests without accidentally agreeing to them.',
+    summary: 'Decline a steep discount and explain the risk.',
     heroBlurb:
       'Learn 6 N2 business & risk words first, master the razor-thin line between 〜かねる and 〜かねない, then survive client & newsroom chats.',
     vocabRowDetail: '承諾する · 予算 · 半額 · 信用 · 失う · 訴訟 — 6 words',
@@ -2509,7 +2568,7 @@ const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Negotiations & Deadlocks',
-    summary: 'Proposing compromises, reaching mutual agreement, or watching talks collapse.',
+    summary: 'Offer a compromise when negotiations stall.',
     heroBlurb:
       'Learn 6 core N2 deal-making words as one tense negotiation, pair them with 〜ざるを得ない, and resolve 2 boardroom crises.',
     vocabRowDetail: '交渉する · 条件 · 譲る · 妥協案 · 合意 · 白紙に戻る — 6 words',
@@ -2674,7 +2733,7 @@ const UNITS = [
     unitNum: 1,
     badge: 'book',
     title: 'Crisis Decisions & Hedged Statements',
-    summary: 'Reading executive leaks and writing high-register crisis announcements.',
+    summary: 'Explain what funding cuts mean for a project.',
     heroBlurb:
       'Learn 6 N1 crisis & strategy words first, master 〜を余儀なくされる vs 〜とは限らない, then handle 2 executive briefing scenes.',
     vocabRowDetail: '凍結 · 撤退 · 資金難 · 中止 · 最優先 · 再開 — 6 words',
@@ -2837,7 +2896,7 @@ const UNITS = [
     unitNum: 2,
     badge: 'chat',
     title: 'Corporate Scandals & Press Conferences',
-    summary: 'Tracking a scandal from cover-up and whistleblower exposure to resignation.',
+    summary: 'Discuss a scandal and a possible resignation.',
     heroBlurb:
       'Master 6 tough N1 kanji compounds as the 6 stages of one scandal, pair them with 〜とはいえ vs 〜ないとも限らない, and write investigative headlines.',
     vocabRowDetail: '不祥事 · 隠蔽する · 発覚する · 釈明する · 責任逃れ · 辞任する — 6 words',
@@ -2994,7 +3053,205 @@ const UNITS = [
   }
 ];
 
-return {UNITS};
+// Home roadmap targets. A chapter's chats list points only to published units.
+const ROADMAP = {
+  N5: {
+    target: 32,
+    points: 85,
+    description: 'Everyday survival: cafés, konbini, transit, and polite requests.',
+    chapters: [
+      {
+        title: 'Foundations & Identity', target: 5,
+        topics: 'は vs. が · です / じゃない · これ・それ・あれ · の possession · も / と / や',
+      },
+      {
+        title: 'Places, Time & Existence', target: 6,
+        topics: 'いる vs. ある · に vs. で · へ / から / まで · Position words (前・後・中) · Frequency adverbs · Time markers',
+      },
+      {
+        title: 'Ordering, Shopping & Requests', target: 6,
+        topics: '〜をください / 〜がいい / 〜でいい · 足りる / 〜はいりません · 〜たい vs. 〜ほしい · 〜ましょう vs. 〜ませんか · 〜てください vs. 〜ないでください · Counters and prices',
+        chats: ['n5-u1', 'n5-u2'],
+      },
+      {
+        title: 'Descriptions & Comparisons', target: 5,
+        topics: 'い vs. な adjectives · 〜より〜のほうが · 一番 · 〜くなる / 〜になる · とても vs. あまり〜ない',
+      },
+      {
+        title: 'Connecting Actions & Reasons', target: 6,
+        topics: '〜て chaining · 〜ている (ongoing vs. state) · 〜から vs. 〜ので · 〜けど / 〜が · 〜たり〜たり · 〜てから vs. 〜前に',
+      },
+      {
+        title: 'Rules, Permissions & Plans', target: 4,
+        topics: '〜てもいい vs. 〜てはいけない · 〜なければならない · 〜つもり · 〜たことがある',
+      },
+    ],
+  },
+  N4: {
+    target: 48,
+    points: 133,
+    description: 'Daily life, favors, mishaps, and social nuance.',
+    chapters: [
+      {
+        title: 'States & Preparation', target: 6,
+        topics: '〜ている vs. 〜てある · 〜ておく · 〜てしまう / 〜ちゃう · 〜てみる · 〜てくる vs. 〜ていく · Transitive and intransitive pairs',
+        chats: ['n4-u1', 'n4-u2'],
+      },
+      {
+        title: 'Giving, Receiving & Favors', target: 6,
+        topics: 'あげる / くれる / もらう · 〜てあげる / 〜てくれる / 〜てもらう · 〜ていただけますか · 〜なさい · Polite requests and commands',
+      },
+      {
+        title: 'Conditionals', target: 6,
+        topics: '〜と · 〜ば · 〜たら · 〜なら · 〜ても / 〜でも · 〜ばいい',
+      },
+      {
+        title: 'Ability, Guesswork & Hearsay', target: 7,
+        topics: 'Potential (〜られる / 〜える) · 〜ことができる · 〜そうだ (appearance and hearsay) · 〜ようだ / 〜みたい · 〜かもしれない vs. 〜はずだ · 〜と思う',
+      },
+      {
+        title: 'Voice & Difficulty', target: 6,
+        topics: 'Passive (〜られる) · Causative (〜させる) · Causative-passive (〜させられる) · 〜にくい vs. 〜やすい · 〜すぎる',
+      },
+      {
+        title: 'Keigo Basics', target: 6,
+        topics: 'Honorific (お〜になる, いらっしゃる) · Humble (お〜する, 参る) · 〜でしょうか · 〜ございます · Shop and office politeness',
+      },
+      {
+        title: 'Limits & Timing', target: 6,
+        topics: '〜あいだ vs. 〜あいだに · 〜ばかり · 〜しか〜ない vs. 〜だけ · 〜はじめる / 〜おわる / 〜つづける · 〜ところ',
+      },
+      {
+        title: 'Decisions & Goals', target: 5,
+        topics: 'Volitional (〜よう) · 〜ことにする vs. 〜ことになる · 〜ようにする vs. 〜ようになる · 〜ために vs. 〜ように',
+      },
+    ],
+  },
+  N3: {
+    target: 62,
+    points: 182,
+    description: 'Workplace bridge, reading the room, excuses, and storytelling.',
+    chapters: [
+      {
+        title: 'Subtext & Conclusions', target: 8,
+        topics: '〜わけじゃない / 〜わけだ / 〜わけがない · 〜わけではない · 〜はずがない · 〜にちがいない · 〜らしい vs. 〜っぽい',
+        chats: ['n3-u2'],
+      },
+      {
+        title: 'Deadlines, Timing & Mishaps', target: 8,
+        topics: '〜に間に合う / 〜でごまかす · 〜ところだ / 〜たところ · 〜たとたん · 〜うちに · 〜最中に · 〜たびに · 〜きり',
+        chats: ['n3-u1'],
+      },
+      {
+        title: 'Cause, Blame & Credit', target: 8,
+        topics: '〜おかげで vs. 〜せいで · 〜ために · 〜によって · 〜ことから · 〜あまり · 〜だけに',
+      },
+      {
+        title: 'Contrast & Concession', target: 8,
+        topics: '〜のに · 〜くせに · 〜わりに · 〜にもかかわらず · 〜反面 · 〜一方で · 〜といっても',
+      },
+      {
+        title: 'Advice & Obligation', target: 8,
+        topics: '〜べきだ / 〜べきではない · 〜ほうがいい · 〜ことはない · 〜わけにはいかない · 〜しかない · 〜ずにはいられない',
+      },
+      {
+        title: 'Scope & Comparisons', target: 8,
+        topics: '〜ほど · 〜くらい · 〜ばかりでなく · 〜に対して · 〜に比べて · 〜ほど〜ない · 〜にわたって',
+      },
+      {
+        title: 'Tendencies & Impressions', target: 7,
+        topics: '〜がち · 〜気味 · 〜っけ · 〜ふりをする · 〜っぱなし · 〜かけ · 〜っぽい',
+      },
+      {
+        title: 'Framing & Quoting', target: 7,
+        topics: '〜とのことだ · 〜というより · 〜といえば · 〜に関して · 〜にとって · 〜として · 〜をもとに',
+      },
+    ],
+  },
+  N2: {
+    target: 68,
+    points: 198,
+    description: 'Client emails, boardroom negotiations, news, and formal logic.',
+    chapters: [
+      {
+        title: 'Refusals, Risks & Necessity', target: 9,
+        topics: '〜かねる vs. 〜かねない · 〜ざるを得ない vs. 〜に越したことはない · 〜ないわけにはいかない · 〜恐れがある · 〜まい',
+        chats: ['n2-u1'],
+      },
+      {
+        title: 'Conditions & Exceptions', target: 9,
+        topics: '〜限り / 〜ない限り · 〜上で / 〜上は · 〜にあたって / 〜に際して · 〜を抜きにして · 〜はともかく / 〜はさておき',
+        chats: ['n2-u2'],
+      },
+      {
+        title: 'Change & Consequences', target: 9,
+        topics: '〜に伴って · 〜につれて · 〜にしたがって · 〜次第 · 〜あげく · 〜末に · 〜ばかりに · 〜からには',
+      },
+      {
+        title: 'Paradox & Contrast', target: 9,
+        topics: '〜どころか / 〜どころではない · 〜ものの · 〜ながら（も） · 〜つつ（も） · 〜かと思いきや · 〜にしては · 〜割に',
+      },
+      {
+        title: 'Standards & Perspective', target: 8,
+        topics: '〜に基づいて · 〜に応じて · 〜に沿って · 〜をめぐって · 〜を通じて / 〜を通して · 〜にかけては · 〜に限って',
+      },
+      {
+        title: 'Emphasis & Inevitability', target: 8,
+        topics: '〜てたまらない / 〜てならない · 〜に決まっている · 〜にすぎない · 〜にほかならない · 〜ばかりだ · 〜一方だ',
+      },
+      {
+        title: 'Formal Reporting', target: 8,
+        topics: '〜とされている · 〜といった · 〜をはじめ · 〜はもちろん · 〜のみならず · 〜に加えて · 〜にあたって',
+      },
+      {
+        title: 'Nuanced Endings', target: 8,
+        topics: '〜ものだ (general truth, nostalgia, advice) · 〜ことだ · 〜ないことはない · 〜て初めて · 〜っこない · 〜抜きで',
+      },
+    ],
+  },
+  N1: {
+    target: 80,
+    points: 254,
+    description: 'Executive briefings, investigative journalism, policy, and high-register nuance.',
+    chapters: [
+      {
+        title: 'Crisis, Force & Hedging', target: 10,
+        topics: '〜を余儀なくされる vs. 〜とは限らない · 〜とはいえ vs. 〜ないとも限らない · 〜を禁じ得ない · 〜に堪えない · 〜べく · 〜んばかりに',
+        chats: ['n1-u1', 'n1-u2'],
+      },
+      {
+        title: 'Immediate Triggers & Conditions', target: 10,
+        topics: '〜や否や · 〜が早いか · 〜なり · 〜そばから · 〜とあれば / 〜とあって · 〜ないことには · 〜を皮切りに / 〜を契機に',
+      },
+      {
+        title: 'High-Register Concession', target: 10,
+        topics: '〜であれ / 〜であろうと · 〜にしたところで · 〜てまで · 〜ものを · 〜ならまだしも · 〜とはいえ · 〜ながらも',
+      },
+      {
+        title: 'Strong Negation & Impossibility', target: 10,
+        topics: '〜べくもない · 〜ようがない · 〜ものか / 〜もんか · 〜に足らない · 〜とは言い難い · 〜に及ばない',
+      },
+      {
+        title: 'Scope & Extremes', target: 10,
+        topics: '〜に至るまで · 〜はもとより · 〜はおろか · 〜を問わず · 〜いかんにかかわらず · 〜極まりない · 〜の至り / 〜の極み',
+      },
+      {
+        title: 'Standards & Basis', target: 10,
+        topics: '〜に即して · 〜を踏まえて · 〜に照らして · 〜いかんだ · 〜に足る · 〜からして / 〜からすると',
+      },
+      {
+        title: 'Formal Emotion & Conviction', target: 10,
+        topics: '〜てやまない · 〜に忍びない · 〜に難くない · 〜ずにはおかない · 〜ないではおかない · 〜きらいがある',
+      },
+      {
+        title: 'Editorial & Narrative Style', target: 10,
+        topics: '〜たる · 〜が最後 · 〜始末だ · 〜ずくめ · 〜まみれ · 〜めく · 〜ぶる · 〜ごとき · 〜ともなく · 〜ながらに',
+      },
+    ],
+  },
+};
+
+return {UNITS, ROADMAP};
 })();
 const graphics = (() => {
 // ==========================================================================
@@ -4745,7 +5002,7 @@ const ROMAJI = {
 return {exchange, LESSONS, ROMAJI};
 })();
 const app = (() => {
-const { UNITS } = curriculum;
+const { UNITS, ROADMAP } = curriculum;
 const { LESSONS, exchange, ROMAJI } = lessons;
 const { renderPortraitSvg } = graphics;
 const { playClickTone } = audio;
@@ -4869,11 +5126,12 @@ const catalog = UNITS.map((u) => {
   }
   walk([]);
   const indexed = [...terms.values()].map((term) => ({ term, index: termIndex(term) }));
-  const index = [u.level, u.title, l.title, l.who, l.focus, u.grammarRowDetail]
+  const chapter = ROADMAP[u.level].chapters.find(({ chats }) => chats?.includes(u.id));
+  const index = [u.level, u.title, u.summary, l.title, l.who, l.focus, u.grammarRowDetail, chapter?.title ?? '']
     .map(normalize)
     .concat(indexed.map((t) => t.index))
     .join('\n');
-  return { u, l, vocab, indexed, index };
+  return { u, l, vocab, chapter, indexed, index };
 });
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
@@ -4881,10 +5139,89 @@ function home() {
     <main class="pd-roadmap-shell">
     <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => btn('level', l, 'pd-level-tab ' + (l === progress.level && !query ? 'is-here' : ''), l, pressed(l === progress.level && !query))).join('')}</div>
     <div id="featured"></div>
-    <div class="finder"><h1>Find a conversation</h1>
-    <input id="search" type="search" placeholder="Search all levels, e.g. 紅茶 or がいい" aria-label="Search all levels" value="${esc(query)}"></div>
+    <div class="finder"><h1 id="directory-title">${progress.level} Conversations</h1>
+    <input id="search" type="search" placeholder="Search topics, words, or grammar…" aria-label="Search all levels" value="${esc(query)}"></div>
     <div id="results"></div></main>`;
 }
+function progressHero() {
+  const unfinished = catalog.filter(({ u }) => !done(u.id));
+  const selected = levels.indexOf(progress.level);
+  const playOrder = [...levels.slice(selected), ...levels.slice(0, selected)];
+  const nextLevel = playOrder.find((level) => unfinished.some(({ u }) => u.level === level));
+  const pool = nextLevel
+    ? unfinished.filter(({ u }) => u.level === nextLevel)
+    : catalog.filter(({ u }) => u.level === progress.level);
+  const pick = pool.find(({ u }) => u.id === featuredId) ?? pool[Math.floor(Math.random() * pool.length)];
+  if (!pick) return '';
+  const { u, l } = pick;
+  featuredId = u.id;
+  const stamps = levels.map((level) => {
+    const entries = catalog.filter((entry) => entry.u.level === level);
+    const checked = entries.filter((entry) => done(entry.u.id)).length;
+    const marks = entries.map(({ u }) => `<span class="stamp-dot${done(u.id) ? ' is-finished' : ''}"></span>`).join('');
+    return `<div class="stamp-row"><span>${level}</span>
+      <span class="stamp-marks" role="img" aria-label="${checked} of ${entries.length} finished">${marks}</span></div>`;
+  }).join('');
+  return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
+    <div>
+      <p class="progress-kicker">Your progress</p>
+      <h2 id="home-progress" class="pd-upnext-title">${catalog.length - unfinished.length} of ${catalog.length} finished</h2>
+      <p class="pd-upnext-desc">${nextLevel ? 'Next up' : 'Replay'}: ${esc(l.title)} (${u.level})</p>
+      ${link('warmup/' + u.id, nextLevel ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
+    </div>
+    <div class="progress-stamps">
+      <div class="pd-lcd-hud-text">Stamps</div>
+      ${stamps}
+    </div>
+  </section>`;
+}
+
+function conversationCard({ u, l, indexed }, q) {
+  const hits = q ? indexed.filter((t) => t.index.includes(q)).slice(0, 3) : [];
+  const gloss = ({ term: t }) =>
+    `<div><b lang="ja">${esc(t.jp)}</b> <span lang="ja">${esc(t.reading)}</span> · ${esc(t.en)}</div>`;
+  return `<article class="pd-unit-card">
+    <div class="card-copy">
+      <div class="topic-title">${q ? `<span class="level-tag">${u.level}</span>` : ''}
+        <h2>${esc(l.title)}</h2>${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}
+      </div>
+      <p class="card-summary">${esc(u.summary)}</p>
+      <p class="patterns" lang="ja">${esc(l.focus)}</p>
+      ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
+    </div>
+    ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
+  </article>`;
+}
+
+function chapterCards(list) {
+  // A single chapter needs no extra heading. Show headings as the level grows.
+  const chapters = [...ROADMAP[progress.level].chapters, undefined];
+  const groups = chapters.map((chapter) => ({
+    chapter, entries: list.filter((entry) => entry.chapter === chapter),
+  })).filter(({ entries }) => entries.length);
+  return groups.map(({ chapter, entries }) => `<section class="conversation-chapter">
+    ${groups.length > 1 ? `<h2>${esc(chapter?.title ?? 'Other conversations')}</h2>` : ''}
+    <div class="pd-unit-list">${entries.map((entry) => conversationCard(entry, '')).join('')}</div>
+  </section>`).join('');
+}
+
+function curriculumRoadmap(list) {
+  const { target, points, description, chapters } = ROADMAP[progress.level];
+  return `<details class="curriculum-roadmap">
+    <summary>${progress.level} curriculum roadmap</summary>
+    <p>${esc(description)}</p>
+    <p class="roadmap-count">${list.length} playable now · Target of ${target} lessons (~${points} grammar points)</p>
+    <ul>
+      ${chapters.map((chapter) => {
+        const playable = list.filter((entry) => entry.chapter === chapter).length;
+        return `<li><strong>${esc(chapter.title)}</strong>
+          <small>${chapter.target}-lesson target · ${playable ? `${playable} playable` : 'Planned'}</small>
+          <p>${esc(chapter.topics)}</p></li>`;
+      }).join('')}
+    </ul>
+  </details>`;
+}
+
 function directory() {
   const q = normalize(query.trim());
   app.querySelectorAll('.pd-level-tab').forEach((tab) => {
@@ -4892,31 +5229,12 @@ function directory() {
     tab.classList.toggle('is-here', active);
     tab.setAttribute('aria-pressed', String(active));
   });
+  app.querySelector('#directory-title').textContent = q ? 'Search results' : `${progress.level} Conversations`;
+  app.querySelector('#featured').innerHTML = q ? '' : progressHero();
   const list = catalog.filter(({ u, index }) => q ? index.includes(q) : u.level === progress.level);
-  const pick = list.find(({ u }) => u.id === featuredId) ?? list[Math.floor(Math.random() * list.length)];
-  let hero = '';
-  if (!q && pick) {
-    const { u, l } = pick;
-    featuredId = u.id;
-    const opening = l.turns[0]([]).incoming;
-    hero = `<section class="pd-upnext-hero"><div><h2 class="pd-upnext-title">${esc(l.title)}</h2>
-      <p class="pd-upnext-desc">Chat with ${esc(l.who)}.<br><strong lang="ja">${esc(l.focus)}</strong></p>
-      ${link('warmup/' + u.id, 'Play →', 'pd-upnext-cta')}
-      </div><div class="preview"><div class="pd-lcd-hud-text">${esc(l.who)} · JLPT ${u.level}</div>
-      <div class="pd-msg-row"><div class="pd-portrait-box">${renderPortraitSvg(l.character, 'happy')}</div><div class="pd-bubble" lang="ja">${esc(opening.jp)}</div></div></div></section>`;
-  }
-  app.querySelector('#featured').innerHTML = hero;
-  const cards = list.map(({ u, l, vocab, indexed }) => {
-    const hits = q ? indexed.filter((t) => t.index.includes(q)).slice(0, 3) : [];
-    const gloss = ({ term: t }) =>
-      `<div><b lang="ja">${esc(t.jp)}</b> <span lang="ja">${esc(t.reading)}</span> · ${esc(t.en)}</div>`;
-    return `<article class="pd-unit-card"><div class="topic-title"><span class="level-tag">${u.level}</span><h2>${esc(l.title)}</h2>${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}</div>
-    <p class="patterns" lang="ja">${esc(l.focus)}</p>
-    <p lang="ja">${vocab.map((x) => esc(x.jp)).join(' · ')}</p>
-    ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
-    <div class="actions">${link('warmup/' + u.id, 'Play →', 'dark')}</div></article>`;
-  });
-  app.querySelector('#results').innerHTML = `<div class="pd-unit-list">${cards.join('') || '<p>No matches. Try a different word.</p>'}</div>`;
+  app.querySelector('#results').innerHTML = q
+    ? `<div class="pd-unit-list">${list.map((entry) => conversationCard(entry, q)).join('') || '<p>No matches. Try a different word.</p>'}</div>`
+    : chapterCards(list) + curriculumRoadmap(list);
 }
 function soundButton() {
   return btn('sound', progress.muted ? 'Sound off' : 'Sound on', 'sound', '', pressed(!progress.muted));

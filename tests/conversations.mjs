@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { UNITS } from '../src/curriculum.js';
+import { UNITS, ROADMAP } from '../src/curriculum.js';
 import { LESSONS, exchange, ROMAJI } from '../src/lessons.js';
 
 let paths = 0,
@@ -49,6 +49,12 @@ for (const u of UNITS) {
 }
 console.log(UNITS.length, 'topics,', turns, 'turns,', paths, 'complete paths');
 
+for (const [level, plan] of Object.entries(ROADMAP)) {
+  assert.equal(plan.chapters.reduce((sum, chapter) => sum + chapter.target, 0), plan.target);
+  const published = plan.chapters.flatMap((chapter) => chapter.chats || []).sort();
+  assert.deepEqual(published, UNITS.filter((u) => u.level === level).map((u) => u.id).sort());
+}
+
 // Exercise the actual bundled app with minimal DOM stubs, no audio or animation.
 const html = readFileSync(new URL('../Kotoba.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]+)<\/script>/)[1];
@@ -62,6 +68,7 @@ const root = {
 };
 nodes['#featured'] = {};
 nodes['#results'] = {};
+nodes['#directory-title'] = {};
 let random = 0;
 const context = {
   document: { getElementById: () => root },
@@ -119,8 +126,10 @@ start();
 assert.match(root.innerHTML, /href="#">kotoba<\/a>/);
 assert.doesNotMatch(root.innerHTML, /Learn|Practice|>Grammar<|>Vocabulary<|class="filters"/);
 assert.equal((root.innerHTML.match(/type="search"/g) || []).length, 1);
-assert.equal((featured().match(/Play →/g) || []).length, 1);
+assert.equal((featured().match(/Play next →/g) || []).length, 1);
 assert.equal((featured().match(/<a /g) || []).length, 1);
+assert.match(featured(), /0 of 10 finished/);
+assert.equal((featured().match(/class="stamp-dot"/g) || []).length, UNITS.length);
 assert.match(featured(), /Mika/);
 assert.match(featured(), /#warmup\/n5-u1/);
 random = 0.99;
@@ -129,8 +138,15 @@ assert.match(featured(), /#warmup\/n5-u2/);
 assert.match(featured(), /At the checkout/);
 click('level', 'N3');
 assert.match(featured(), /#warmup\/n3-u2/);
+assert.equal(nodes['#directory-title'].textContent, 'N3 Conversations');
+assert.match(results(), /<h2>Subtext &amp; Conclusions<\/h2>/);
+assert.match(results(), /<h2>Deadlines, Timing &amp; Mishaps<\/h2>/);
 random = 0;
 click('level', 'N5');
+assert.equal(nodes['#directory-title'].textContent, 'N5 Conversations');
+assert.match(results(), /2 playable now · Target of 32 lessons/);
+assert.equal((results().match(/-lesson target/g) || []).length, 6);
+assert.equal((results().match(/<a /g) || []).length, 2);
 const cards = results().match(/<article[\s\S]*?<\/article>/g);
 assert.equal(cards.length, UNITS.filter((u) => u.level === 'N5').length);
 cards.forEach((card, i) => {
@@ -139,13 +155,17 @@ cards.forEach((card, i) => {
   assert.equal((card.match(/<a /g) || []).length, 1);
   assert.ok(card.includes(`href="#warmup/${u.id}"`));
   assert.ok(card.includes(LESSONS[u.id].focus));
-  assert.ok(card.includes(u.teachVocab.vocabItems.map((x) => x.chunk).join(' · ')));
+  assert.ok(card.includes(u.summary));
+  assert.ok(card.includes('dark card-play'));
+  assert.doesNotMatch(card, /class="level-tag"/);
   assert.doesNotMatch(card, /class="gloss"|<details>/);
 });
 for (const value of ['妥協案', 'だきょうあん', 'ダキョウアン', 'dakyouan', 'dakyōan', 'compromise plan']) {
   search(value);
   assert.equal(featured(), '');
+  assert.equal(nodes['#directory-title'].textContent, 'Search results');
   assert.match(results(), /#warmup\/n2-u2/);
+  assert.match(results(), /class="level-tag">N2/);
   assert.match(results(), /class="gloss"/);
 }
 search('を余儀なくされる');
@@ -219,7 +239,7 @@ click('reply', 0);
 assert.match(root.innerHTML, /Make a polite request/);
 assert.match(root.innerHTML, /<strong[^>]*>をください<\/strong>/);
 go('warmup/unknown');
-assert.match(root.innerHTML, /Find a conversation/);
+assert.match(root.innerHTML, /Search topics, words, or grammar/);
 console.log('All ten warmups, step buttons, grammar and word toggles, keyboard controls, Skip, and fresh starts passed.');
 
 storage.set(storageKey, JSON.stringify({
@@ -237,6 +257,9 @@ assert.deepEqual(saved(), {
   level: 'N5', muted: true, hideEnglish: true, completed: ['n4-u1', 'n5-u1', 'n5-u2'],
 });
 assert.equal((results().match(/✓/g) || []).length, 2);
+assert.match(featured(), /3 of 10 finished/);
+assert.equal((featured().match(/stamp-dot is-finished/g) || []).length, 3);
+assert.match(featured(), /#warmup\/n4-u2/);
 go('chat/n4-u2');
 assertFirstTurn('n4-u2', false);
 const afterOpening = storage.get(storageKey);
@@ -296,6 +319,9 @@ for (const hideEnglish of [false, true]) {
 click('translations');
 assert.deepEqual(saved().completed, UNITS.map((u) => u.id));
 assert.deepEqual(Object.keys(saved()), ['level', 'muted', 'hideEnglish', 'completed']);
+go('');
+assert.match(featured(), /10 of 10 finished/);
+assert.match(featured(), /Play again →/);
 console.log('Completion marks, next conversation, and replay with either translation setting passed.');
 
 // A word hover adds an overlay while leaving the transcript markup alone.
