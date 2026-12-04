@@ -1,7 +1,6 @@
 import { UNITS } from './curriculum.js';
 import { LESSONS, exchange, ROMAJI } from './lessons.js';
-import { LEXICON, renderTokenizedJapanese } from './dictionary.js';
-import { renderPortraitSvg, PD_ICONS } from './graphics.js';
+import { renderPortraitSvg } from './graphics.js';
 import { playClickTone } from './audio.js';
 
 const app = document.getElementById('app');
@@ -19,150 +18,154 @@ function read(key) {
     return {};
   }
 }
-const old = read('kotoba_roadmap_v2');
+const stored = read('kotoba_chat_v3');
+const savedLevel = stored.level ?? read('kotoba_roadmap_v2').selectedLevel;
+const legacyCompleted = Object.entries(stored.sessions ?? {})
+  .filter(([id, session]) => LESSONS[id] && (session?.completed || session?.done))
+  .map(([id]) => id);
 const progress = {
-  level: old.selectedLevel || 'N5',
-  sessions: {},
-  practice: {},
-  ...read('kotoba_chat_v3'),
+  level: levels.includes(savedLevel) ? savedLevel : 'N5',
+  muted: stored.muted === true,
+  hideEnglish: stored.hideEnglish === true,
+  completed: [...new Set([...(Array.isArray(stored.completed) ? stored.completed : []), ...legacyCompleted])]
+    .filter((id) => typeof id === 'string' && UNITS.some((u) => u.id === id)),
 };
 function save() {
   try {
     localStorage.setItem('kotoba_chat_v3', JSON.stringify(progress));
   } catch {}
 }
-function shuffle(items) {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
+if (JSON.stringify(stored) !== JSON.stringify(progress)) save();
+
 const fresh = () => ({ history: [], done: false });
-let mode,
-  unit,
-  lesson,
-  s,
-  quiz,
-  query = '',
-  timer,
-  modeHome = 'learn',
-  filter = 'all';
-const normalize = (x) =>
-  x
-    .normalize('NFKD')
-    .replace(/[\u0304]/g, '')
+let unit, lesson, s, timer;
+let query = '';
+const hiragana = (text) =>
+  text.normalize('NFKC').replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+const normalize = (text) =>
+  hiragana(text)
+    .normalize('NFD')
+    .replace(/\u0304/g, '')
     .normalize('NFC')
     .toLowerCase()
     .replace(/[〜~～\s]/g, '');
+
+// The hand-authored romaji covers the beginner dialogue. Also index literal
+// reading spellings so terms in any level can be found with Latin letters.
+const kanaKeys = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゔ';
+const kanaSounds = 'a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wi we o n ga gi gu ge go za ji zu ze zo da ji zu de do ba bi bu be bo pa pi pu pe po a i u e o vu'.split(' ');
+const kanaRoman = new Map(Array.from(kanaKeys, (ch, i) => [ch, kanaSounds[i]]));
+function romanize(reading) {
+  const kana = hiragana(reading);
+  let result = '';
+  for (let i = 0; i < kana.length; i++) {
+    const ch = kana[i], next = kana[i + 1];
+    let sound = kanaRoman.get(ch) ?? ch;
+    if (ch === 'っ') {
+      const onset = kanaRoman.get(next) ?? '';
+      result += onset.startsWith('ch') ? 't' : onset.slice(0, 1);
+      continue;
+    }
+    if (ch === 'ー') {
+      result += result.match(/[aeiou]$/)?.[0] ?? '';
+      continue;
+    }
+    if ('ゃゅょ'.includes(next ?? ' ') && sound.endsWith('i')) {
+      const stem = sound.slice(0, -1);
+      sound = stem + (['sh', 'ch', 'j'].includes(stem) ? '' : 'y') + 'auo'['ゃゅょ'.indexOf(next)];
+      i++;
+    } else if ('ぁぃぅぇぉ'.includes(next ?? ' ') && /[aeiou]$/.test(sound)) {
+      sound = sound.slice(0, -1) + kanaRoman.get(next);
+      i++;
+    }
+    result += sound;
+  }
+  return result;
+}
+const shortVowels = (text) => text.replace(/ou|oo|aa|uu|ee|ii/g, (pair) => pair[0]);
 const btn = (action, label, cls = 'link', value = '', extra = '') =>
   `<button class="${cls}" data-act="${action}" data-v="${esc(value)}" ${extra}>${label}</button>`;
 const link = (path, label, cls = 'link') => `<a class="${cls}" href="#${path}">${label}</a>`;
 const pressed = (b) => `aria-pressed="${!!b}"`;
-const icon = (k) => `<span class="pd-nav-icon" aria-hidden="true">${PD_ICONS[k]}</span>`;
 const getTurn = (i) => lesson.turns[i](s.history.slice(0, i));
 const current = () => getTurn(s.history.length);
-const done = (id) => progress.sessions[id]?.completed;
-const nameFor = (id) =>
-  progress.sessions[id]?.done ? 'Review chat' : progress.sessions[id] ? 'Resume chat' : 'Start chat';
-const practiceCount = (id) => (old.stepStatus?.[id]?.step3Count || 0) + (progress.practice[id]?.runs || 0);
+const done = (id) => progress.completed.includes(id);
+const termIndex = (term) => {
+  const reading = romanize(term.reading);
+  return [term.jp, term.reading, term.en, ROMAJI[term.reading] || '', reading, shortVowels(reading)]
+    .map(normalize)
+    .join('\n');
+};
 
-// The directory indexes actual dialogue, including words encountered in other units.
+// Index every authored branch, alongside the six topic words on each card.
 const catalog = UNITS.map((u) => {
-  const l = LESSONS[u.id],
-    words = [],
-    grammar = [],
-    seen = new Set();
-  const add = (list, t) => {
-    if (!seen.has(t.jp)) {
-      seen.add(t.jp);
-      list.push(t);
-    }
-  };
-  const variants = [[{ w: 0, f: 0 }], [{ w: 1, f: 0 }]];
-  for (const h of variants)
-    for (const make of l.turns) {
-      const t = make(h);
-      t.words.forEach((x) => add(words, x));
-      t.forms.forEach((x) => add(grammar, x));
-      t.incoming.tokens.forEach((x) => add(words, x));
-      t.words.forEach((_, w) =>
-        t.forms.forEach((_, f) => exchange(t, w, f).reaction.tokens.forEach((x) => add(words, x))),
-      );
-    }
+  const l = LESSONS[u.id];
   const vocab = u.teachVocab.vocabItems.map((x) => ({ jp: x.chunk, reading: x.reading, en: x.gloss }));
-  const index = (list) =>
-    normalize(list.map((t) => [t.jp, t.reading, ROMAJI[t.reading] || '', t.en].join(' ')).join(' '));
-  return {
-    u,
-    l,
-    vocab,
-    words,
-    grammar,
-    v: index([...vocab, ...words]),
-    g: normalize(l.focus + u.grammarRowDetail) + index(grammar),
+  const terms = new Map(vocab.map((term) => [term.jp, term]));
+  const add = (term) => {
+    if (!terms.has(term.jp)) terms.set(term.jp, term);
   };
+  function walk(history) {
+    const make = l.turns[history.length];
+    if (!make) return;
+    const t = make(history);
+    [...t.words, ...t.forms, ...t.incoming.tokens].forEach(add);
+    t.words.forEach((_, w) =>
+      t.forms.forEach((_, f) => {
+        exchange(t, w, f).reaction.tokens.forEach(add);
+        walk([...history, { w, f }]);
+      }),
+    );
+  }
+  walk([]);
+  const indexed = [...terms.values()].map((term) => ({ term, index: termIndex(term) }));
+  const index = [u.level, u.title, l.title, l.who, l.focus, u.grammarRowDetail]
+    .map(normalize)
+    .concat(indexed.map((t) => t.index))
+    .join('\n');
+  return { u, l, vocab, indexed, index };
 });
 function home() {
-  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#learn">kotoba</a>
-    <div class="modes">${['learn', 'practice'].map((m) => link(m, icon(m === 'learn' ? 'sparkles' : 'grid') + m[0].toUpperCase() + m.slice(1), 'pd-nav-btn ' + (modeHome === m ? 'active' : ''))).join('')}</div>
+  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
     <main class="pd-roadmap-shell">
     <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => btn('level', l, 'pd-level-tab ' + (l === progress.level && !query ? 'is-here' : ''), l, pressed(l === progress.level && !query))).join('')}</div>
     <div id="featured"></div>
-    <div class="finder"><h1>${modeHome === 'learn' ? 'Find a conversation' : 'Practice by topic'}</h1>
+    <div class="finder"><h1>Find a conversation</h1>
     <input id="search" type="search" placeholder="Search all levels, e.g. 紅茶 or がいい" aria-label="Search all levels" value="${esc(query)}"></div>
-    <div class="filters">${['all', 'grammar', 'vocabulary'].map((f) => btn('filter', f[0].toUpperCase() + f.slice(1), 'pd-level-tab ' + (filter === f ? 'is-here' : ''), f, pressed(filter === f))).join('')}</div>
     <div id="results"></div></main>`;
 }
 function directory() {
-  const learn = modeHome === 'learn',
-    q = normalize(query.trim());
-  const list = catalog.filter(({ u, l, v, g }) =>
-    q
-      ? (filter !== 'grammar' && v.includes(q)) ||
-        (filter !== 'vocabulary' && g.includes(q)) ||
-        normalize(u.level + u.title + l.title + l.who).includes(q)
-      : u.level === progress.level,
-  );
-  const pick =
-    list.find(
-      ({ u }) => u.id === progress.last && progress.sessions[u.id] && !progress.sessions[u.id].done,
-    ) ||
-    list.find(({ u }) => (learn ? !done(u.id) : !practiceCount(u.id))) ||
-    list[0];
+  const q = normalize(query.trim());
+  app.querySelectorAll('.pd-level-tab').forEach((tab) => {
+    const active = !q && tab.dataset.v === progress.level;
+    tab.classList.toggle('is-here', active);
+    tab.setAttribute('aria-pressed', String(active));
+  });
+  const list = catalog.filter(({ u, index }) => q ? index.includes(q) : u.level === progress.level);
+  const pick = list.find(({ u }) => !done(u.id)) ?? list[0];
   let hero = '';
   if (!q && pick) {
-    const { u, l } = pick,
-      opening = l.turns[0]([]).incoming;
-    hero = `<section class="pd-upnext-hero"><div><h2 class="pd-upnext-title">${learn ? l.title : 'Practice Japanese'}</h2>
-      <p class="pd-upnext-desc">${learn ? `Chat with ${l.who}. Try different replies and see how the conversation changes.<br><strong lang="ja">${l.focus}</strong>` : 'Choose a reply in a new situation, or put a Japanese sentence back together. You can practice any topic.'}</p>
-      ${learn ? link('chat/' + u.id, nameFor(u.id) + ' →', 'pd-upnext-cta') : link('quiz/' + u.id, 'Practice replies →', 'pd-upnext-cta')}
-      ${learn ? '' : `<div class="pd-upnext-skips">${link('build/' + u.id, 'Rebuild sentences', 'pd-upnext-skip-btn')}</div>`}
-      </div><a class="preview" href="#${learn ? 'chat' : 'quiz'}/${u.id}" aria-label="Open ${esc(l.title)}"><div class="pd-lcd-hud-text">${learn ? l.who : l.title} · JLPT ${u.level}</div>
-      <div class="pd-msg-row"><div class="pd-portrait-box">${renderPortraitSvg(l.character, 'happy')}</div><div class="pd-bubble" lang="ja">${learn ? opening.jp : u.pools[0][0].incoming}</div></div></a></section>`;
+    const { u, l } = pick;
+    const opening = l.turns[0]([]).incoming;
+    hero = `<section class="pd-upnext-hero"><div><h2 class="pd-upnext-title">${esc(l.title)}</h2>
+      <p class="pd-upnext-desc">Chat with ${esc(l.who)}.<br><strong lang="ja">${esc(l.focus)}</strong></p>
+      ${link('chat/' + u.id, 'Play →', 'pd-upnext-cta')}
+      </div><div class="preview"><div class="pd-lcd-hud-text">${esc(l.who)} · JLPT ${u.level}</div>
+      <div class="pd-msg-row"><div class="pd-portrait-box">${renderPortraitSvg(l.character, 'happy')}</div><div class="pd-bubble" lang="ja">${esc(opening.jp)}</div></div></div></section>`;
   }
   app.querySelector('#featured').innerHTML = hero;
-  app.querySelector('#results').innerHTML = `<div class="pd-unit-list">${
-    list
-      .map(({ u, l, vocab, words, grammar }) => {
-        const id = u.id,
-          count = practiceCount(id);
-        const hits = [...words, ...grammar]
-          .filter((t) => q && normalize(t.jp + t.reading + (ROMAJI[t.reading] || '') + t.en).includes(q))
-          .slice(0, 3);
-        const gloss = (t) => `<div><b lang="ja">${t.jp}</b> <span>${t.reading}</span> · ${t.en}</div>`;
-        return `<article class="pd-unit-card"><div class="topic-title"><span class="level-tag">${u.level}</span><h2>${l.title}</h2>${learn && done(id) ? '<strong>✓ Finished</strong>' : ''}</div>
-    ${filter !== 'vocabulary' ? `<p class="patterns" lang="ja">${l.focus}</p>` : ''}
-    ${filter !== 'grammar' ? `<p>${vocab.map((x) => x.jp).join(' · ')}</p>` : ''}
+  const cards = list.map(({ u, l, vocab, indexed }) => {
+    const hits = q ? indexed.filter((t) => t.index.includes(q)).slice(0, 3) : [];
+    const gloss = ({ term: t }) =>
+      `<div><b lang="ja">${esc(t.jp)}</b> <span lang="ja">${esc(t.reading)}</span> · ${esc(t.en)}</div>`;
+    return `<article class="pd-unit-card"><div class="topic-title"><span class="level-tag">${u.level}</span><h2>${esc(l.title)}</h2>${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}</div>
+    <p class="patterns" lang="ja">${esc(l.focus)}</p>
+    <p lang="ja">${vocab.map((x) => esc(x.jp)).join(' · ')}</p>
     ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
-    ${filter !== 'all' ? `<details><summary>See ${filter} meanings</summary><div class="gloss">${(filter === 'grammar' ? grammar : vocab).map(gloss).join('')}</div></details>` : ''}
-    <div class="actions">${learn ? link('chat/' + id, nameFor(id) + ' →', 'dark') : link('quiz/' + id, 'Choose replies →', 'dark') + link('build/' + id, 'Rebuild sentences')}
-    ${learn ? link('quiz/' + id, 'Practice') : `<small>${u.pools.flat().length} scenes · ${count} sessions finished</small>`}</div></article>`;
-      })
-      .join('') || '<p>No matches. Try a different word or choose another level.</p>'
-  }</div>`;
+    <div class="actions">${link('chat/' + u.id, 'Play →', 'dark')}</div></article>`;
+  });
+  app.querySelector('#results').innerHTML = `<div class="pd-unit-list">${cards.join('') || '<p>No matches. Try a different word.</p>'}</div>`;
 }
 function soundButton() {
   return btn('sound', progress.muted ? 'Sound off' : 'Sound on', 'sound', '', pressed(!progress.muted));
@@ -172,39 +175,21 @@ function tone(k) {
 }
 let tokens = [],
   menu = false;
-const sendIcon =
-  '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const sendButton = (act, disabled = false) =>
-  btn(
-    act,
-    sendIcon,
-    'send-arrow',
-    '',
-    'aria-label="Send reply" title="Send reply" ' + (disabled ? 'disabled' : ''),
-  );
 function header(title, sub) {
-  const back = mode === 'chat' ? 'learn' : 'practice';
   return `<header class="thread-head"><div>
-   <a class="thread-back" href="#${back}" aria-label="Back to ${back}">←</a>
-   <div class="thread-name"><h1>${title}</h1><small>${sub}</small></div>
+   <a class="thread-back" href="#" aria-label="Back to all conversations">←</a>
+   <div class="thread-name"><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>
    ${btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"')}
-   ${
-     menu
-       ? `<aside class="thread-menu">
+   ${menu ? `<aside class="thread-menu">
+     ${btn('translations', progress.hideEnglish ? 'Show translations' : 'Hide translations')}
      ${soundButton()}
-     ${mode === 'chat' ? btn('translations', progress.hideEnglish ? 'Show translations' : 'Hide translations') + link('quiz/' + unit.id, 'Practice this topic') : link('chat/' + unit.id, 'Learn this topic')}
-     ${mode === 'chat' ? `<details><summary>Topic words</summary>${unit.teachVocab.vocabItems.map((x) => `<p><b>${x.chunk}</b> ${x.reading}<br>${x.gloss}</p>`).join('')}</details>` : ''}
-     ${mode === 'chat' && s.history.length ? btn('rewind', 'Change last reply', 'link', s.history.length - 1) : ''}
-     ${mode === 'chat' && s.done ? btn('restart', 'Play again') : ''}
-     ${link(back, 'All conversations')}
-   </aside>`
-       : ''
-   }
+     <details><summary>Topic words</summary>${unit.teachVocab.vocabItems.map((x) => `<p><b lang="ja">${esc(x.chunk)}</b> <span lang="ja">${esc(x.reading)}</span><br>${esc(x.gloss)}</p>`).join('')}</details>
+   </aside>` : ''}
  </div></header>`;
 }
 let wordPopup = null;
 let dismissTimer;
-const wordAnchor = '[data-token], [data-word]';
+const wordAnchor = '[data-token]';
 let lastPointerType;
 
 function closeWord() {
@@ -240,12 +225,10 @@ function wordDetails({ term, line, why }) {
       : catalog.filter(
           (entry) =>
             entry.u !== unit &&
-            [...entry.words, ...entry.grammar, ...entry.vocab].some(
-              (item) => item.jp.replace(/[！？、。]/g, '') === key,
-            ),
+            entry.indexed.some(({ term: item }) => item.jp.replace(/[！？、。]/g, '') === key),
         );
   const notes = [
-    ...new Set([mode === 'chat' && progress.hideEnglish ? line?.en : '', term.note, why].filter(Boolean)),
+    ...new Set([progress.hideEnglish ? line?.en : '', term.note, why].filter(Boolean)),
   ];
   if (!notes.length && !related.length) return '';
   return `<details><summary>More</summary>${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
@@ -256,10 +239,7 @@ function wordDetails({ term, line, why }) {
 function showWord(anchor, pinned = false) {
   clearTimeout(dismissTimer);
   if (wordPopup?.anchor === anchor && wordPopup.pinned === pinned) return;
-  const entry = anchor.dataset.word ? LEXICON[anchor.dataset.word] : null;
-  const info = entry
-    ? { term: { jp: anchor.dataset.word, reading: entry.r, en: entry.m, note: entry.n } }
-    : tokens[Number(anchor.dataset.token)];
+  const info = tokens[Number(anchor.dataset.token)];
   if (!info) return;
   const { term, index } = info;
   closeWord();
@@ -331,11 +311,8 @@ function tokenMarkup(term, line, index, why, highlight = false, preview = false)
   return `<button ${attrs} aria-label="${esc(term.jp)} · look up">${esc(term.jp)}</button>`;
 }
 function message(line, who, mood, index = -1, why = '') {
-  const jp = line.tokens
-    ? line.tokens.map((term) => tokenMarkup(term, line, index, why)).join('')
-    : renderTokenizedJapanese(line.jp);
-  const show = mode !== 'chat' || !progress.hideEnglish;
-  const translation = line.en && show ? `<div class="translation">${line.en}</div>` : '';
+  const jp = line.tokens.map((term) => tokenMarkup(term, line, index, why)).join('');
+  const translation = progress.hideEnglish ? '' : `<div class="translation">${esc(line.en)}</div>`;
   return `<div class="pd-msg-row ${who ? '' : 'is-player'}">
     ${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
     <div class="speech"><div class="pd-bubble ${who ? '' : 'is-player'}" ${index >= 0 ? `data-sent="${index}"` : ''}>
@@ -345,7 +322,7 @@ function message(line, who, mood, index = -1, why = '') {
 function thread(title, sub, lines, tail) {
   return (
     header(title, sub) +
-    `<main class="thread${mode === 'chat' ? ' is-guided' : ''}"><section class="pd-lcd-messages conversation" tabindex="0" aria-label="Conversation">
+    `<main class="thread"><section class="pd-lcd-messages conversation" tabindex="0" aria-label="Conversation">
  ${lines}<div class="thread-tail">${tail}</div></section></main>`
   );
 }
@@ -401,7 +378,10 @@ function sentMessages(turn, reply, index) {
 function learnTail() {
   if (!s.done) return guidedReplies(current());
   const next = UNITS[UNITS.indexOf(unit) + 1];
-  return `<div class="ending"><small>Conversation complete</small>${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('learn', 'All conversations →', 'dark')}</div>`;
+  return `<div class="ending"><small>Conversation complete</small>
+    ${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('', 'All conversations →', 'dark')}
+    ${btn('replay', progress.hideEnglish ? 'Replay with English' : 'Replay without English')}
+  </div>`;
 }
 function learnChat() {
   let lines = '';
@@ -450,119 +430,7 @@ function appendReply(button, turn, option, index) {
     { duration: 230, easing: 'cubic-bezier(.22, .61, .36, 1)' },
   );
 }
-function finish(title, body) {
-  return thread(
-    title,
-    lesson.title,
-    `<div class="ending">${body}</div>`,
-    `<div class="ending">${link('practice', 'Back to practice →', 'dark')}${btn('restart', 'Play again')}</div>`,
-  );
-}
-
-// Practice alternates the original scene pools. Rebuild draws combinations the
-// learner didn't send, keeping the utterance and its actual context together.
-function practiceSet() {
-  const stats = progress.practice[unit.id] || {};
-  let items;
-  if (mode === 'quiz') {
-    const idx = (stats.pool ?? old.stepStatus?.[unit.id]?.poolIdx ?? 0) % unit.pools.length;
-    items = shuffle(unit.pools[idx]).map((scene) => ({ ...scene, choices: shuffle(scene.choices) }));
-  } else {
-    const history = [];
-    items = lesson.turns.map((make, i) => {
-      const t = make(history),
-        prev = s.history[i];
-      const combos = t.words.flatMap((_, w) => t.forms.map((_, f) => ({ w, f })));
-      const pick = shuffle(combos.filter((c) => c.w !== prev?.w || c.f !== prev?.f))[0];
-      history.push(pick);
-      const e = exchange(t, pick.w, pick.f);
-      const pieces = e.player.tokens.flatMap(({ jp }) =>
-        jp
-          .split(/^(には|では|について|を|が|は|で(?=いい|ごまか)|とは|と(?=思)|に(?=な)|ない(?=とも))/)
-          .filter(Boolean),
-      );
-      let tiles = shuffle(pieces);
-      if (tiles.join('') === e.player.jp) tiles.push(tiles.shift());
-      return { ...e, incoming: t.incoming, tiles, goal: t.goal };
-    });
-  }
-  quiz = { items, i: 0, score: 0, done: false };
-  resetQuestion();
-}
-function resetQuestion() {
-  Object.assign(quiz, { selected: null, order: [], sent: null, miss: false, correct: false, reveal: false });
-  closeWord();
-}
-function practice() {
-  const q = quiz,
-    a = q.items[q.i],
-    total = q.items.length,
-    build = mode === 'build';
-  if (q.done) return finish('Practice complete', `<p>${q.score} of ${total} on the first try.</p>`);
-  const who = build ? lesson.character : a.character;
-  let lines =
-    `<div class="scene-note">${build ? a.player.en : a.promptContext}</div>` +
-    message(build ? a.incoming : { jp: a.incoming }, who, 'expectant');
-  if (q.sent)
-    lines +=
-      message(q.sent.player) +
-      message(q.sent.reaction, who) +
-      `<p class="scene-note feedback">${q.sent.why}</p>`;
-  let tail = '';
-  if (q.correct)
-    tail = `<div class="ending">${btn('check', q.i + 1 === total ? 'Finish practice →' : 'Next scene →', 'dark')}</div>`;
-  else if (build) {
-    const tiles = (indices) => indices.map((i) => btn('tile', a.tiles[i], 'tile', i, 'lang="ja"')).join('');
-    tail = `<div class="outgoing"><small class="gesture">${q.miss ? 'Try a different order.' : 'Tap the pieces to reply.'}</small>
-     <div class="compose-line"><div class="draft-bubble assembly" aria-label="Your sentence">${tiles(q.order) || '…'}</div>${sendButton('check', q.order.length !== a.tiles.length)}</div>
-     <div class="pieces">${tiles(a.tiles.map((_, i) => i).filter((i) => !q.order.includes(i)))}</div>
-     <p>${btn('reveal', q.reveal ? 'Hide answer' : 'Show answer')} ${q.reveal ? a.player.jp : ''}</p></div>`;
-  } else {
-    tail = `<div class="quick-replies"><small class="gesture">${a.promptHeading} · Tap to reply</small>
-    ${a.choices.map((c, i) => btn('select', `<span lang="ja">${renderTokenizedJapanese(c.jp, { inline: true })}</span>${touchSend}`, 'quick-reply', i)).join('')}</div>`;
-  }
-  return thread(build ? lesson.title : a.title, `Practice · ${q.i + 1} / ${total}`, lines, tail);
-}
-
-function check() {
-  const q = quiz,
-    a = q.items[q.i];
-  if (q.correct) {
-    if (++q.i === q.items.length) {
-      q.done = true;
-      const stats = (progress.practice[unit.id] ??= {});
-      stats.runs = (stats.runs || 0) + 1;
-      if (mode === 'quiz')
-        stats.pool = ((stats.pool ?? old.stepStatus?.[unit.id]?.poolIdx ?? 0) + 1) % unit.pools.length;
-      save();
-      tone('clear');
-      render();
-      window.scrollTo(0, 0);
-      return;
-    }
-    resetQuestion();
-    render(1);
-    return;
-  }
-  if (mode === 'build') {
-    q.correct = q.order.map((i) => a.tiles[i]).join('') === a.player.jp;
-    q.sent = q.correct ? a : null;
-    if (!q.correct) q.order = [];
-  } else {
-    const c = a.choices[q.selected];
-    if (!c) return;
-    q.correct = c.correct;
-    q.sent = { player: { jp: c.jp }, reaction: { jp: c.npcReply, mood: c.npcMood }, why: c.feedback };
-  }
-  if (!q.correct) q.miss = true;
-  else if (!q.miss) q.score++;
-  closeWord();
-  tone(q.correct ? 'clear' : 'oops');
-  render(q.sent ? 2 : 0);
-}
-
-// New lines appear in conversational order. Finishing an animation must never
-// advance the curriculum or lose a reply. The whole turn is saved before typing.
+// New lines appear in conversational order. Animation only affects rendering.
 let restore;
 function stop() {
   clearTimeout(timer);
@@ -582,8 +450,7 @@ function animate(n, continuing = false) {
   }));
   if (!lines.length) return;
   const box = app.querySelector('.conversation'),
-    tail = app.querySelector('.thread-tail'),
-    feedback = app.querySelector('.feedback');
+    tail = app.querySelector('.thread-tail');
   let follow = true;
   const track = () => {
     follow = box.scrollHeight - box.clientHeight - box.scrollTop < 48;
@@ -610,12 +477,10 @@ function animate(n, continuing = false) {
     box.removeEventListener('pointerdown', stopFollowing);
     lines.forEach(finish);
     tail.hidden = false;
-    if (mode === 'chat') tail.classList.add('reveal-replies');
-    if (feedback) feedback.hidden = false;
-    bottom(mode === 'chat');
+    tail.classList.add('reveal-replies');
+    bottom(true);
   };
   tail.hidden = true;
-  if (feedback) feedback.hidden = true;
   lines.forEach((l, i) => {
     l.row.hidden = continuing || i > 0;
     l.el.textContent = '';
@@ -647,7 +512,7 @@ function animate(n, continuing = false) {
         stop();
         return;
       }
-      delay = mode === 'chat' ? 950 : i === 1 ? 240 : 720;
+      delay = 950;
     }
     if (!continuing) bottom();
     else if (entering || j === 0) bottom(true);
@@ -665,7 +530,7 @@ function render(n = 0, preserve = false) {
   const before = app.querySelector('.conversation')?.scrollTop || 0;
   const focus = document.activeElement;
   tokens = [];
-  app.innerHTML = !unit ? home() : mode === 'chat' ? learnChat() : practice();
+  app.innerHTML = !unit ? home() : learnChat();
   if (!unit) directory();
   const box = app.querySelector('.conversation');
   animate(n);
@@ -680,26 +545,17 @@ function render(n = 0, preserve = false) {
 }
 function route() {
   const [path, id] = location.hash.slice(1).split('/');
-  mode = path || 'learn';
   clearExtras();
-  unit = ['chat', 'quiz', 'build'].includes(mode) ? UNITS.find((u) => u.id === id) : null;
+  unit = path === 'chat' ? UNITS.find((u) => u.id === id) : null;
   if (unit) {
     lesson = LESSONS[id];
-    progress.level = unit.level;
-    s = progress.sessions[id] || fresh();
-    if (mode === 'chat') {
-      // Keep sent messages from the previous composer. Drop its unsent picks.
-      delete s.w;
-      delete s.f;
-      delete s.sent;
-      s.done = s.history.length === lesson.turns.length;
-      if (s.done) s.completed = true;
-      progress.sessions[id] = s;
-      progress.last = id;
-    } else practiceSet();
-    save();
-  } else modeHome = mode === 'practice' ? 'practice' : 'learn';
-  render(unit && !(mode === 'chat' && s.done) ? 1 : 0);
+    s = fresh();
+    if (progress.level !== unit.level) {
+      progress.level = unit.level;
+      save();
+    }
+  }
+  render(unit ? 1 : 0);
   window.scrollTo(0, 0);
 }
 app.addEventListener('input', (e) => {
@@ -764,9 +620,6 @@ app.addEventListener('click', (e) => {
       query = '';
       save();
       break;
-    case 'filter':
-      filter = v;
-      break;
     case 'menu': {
       const open = !menu;
       clearExtras();
@@ -787,10 +640,12 @@ app.addEventListener('click', (e) => {
       if (!option) return;
       s.history.push(option);
       s.done = s.history.length === lesson.turns.length;
-      if (s.done) s.completed = true;
+      if (s.done && !done(unit.id)) {
+        progress.completed.push(unit.id);
+        save();
+      }
       delete s.retry;
       clearExtras();
-      save();
       appendReply(b, turn, option, s.history.length - 1);
       return;
     }
@@ -801,37 +656,16 @@ app.addEventListener('click', (e) => {
       s.done = false;
       s.retry = h;
       clearExtras();
-      save();
       render();
       return;
     }
-    case 'restart':
-      if (mode === 'chat') {
-        s = progress.sessions[unit.id] = { ...fresh(), completed: s.completed };
-        save();
-      } else practiceSet();
+    case 'replay':
+      if (!s.done) return;
+      progress.hideEnglish = !progress.hideEnglish;
+      save();
+      s = fresh();
       clearExtras();
       render(1);
-      return;
-    case 'select':
-      if (!quiz.correct) {
-        quiz.selected = k;
-        clearExtras();
-        check();
-      }
-      return;
-    case 'tile':
-      quiz.order = quiz.order.includes(k) ? quiz.order.filter((i) => i !== k) : [...quiz.order, k];
-      clearExtras();
-      render();
-      return;
-    case 'reveal':
-      quiz.reveal = !quiz.reveal;
-      if (quiz.reveal) quiz.miss = true;
-      break;
-    case 'check':
-      clearExtras();
-      check();
       return;
     default:
       return;

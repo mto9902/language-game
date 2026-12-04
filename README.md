@@ -2,13 +2,14 @@
 
 [Open Kotoba](https://kotoba-blush.vercel.app/) or [start at Mika’s café](https://kotoba-blush.vercel.app/#chat/n5-u1).
 
-Learn combines vocabulary, grammar and character reactions in 10 authored Japanese conversations across JLPT N5–N1. Tap a phrase for its reading and meaning. Tap a suggested reply to send it. Each turn changes a word or an ending so you can see what it does to the meaning. The character reacts and continues automatically. Tap a sent reply to see the explanation or rewind. The three-dot menu contains sound, translations and topic words.
+Kotoba teaches Japanese vocabulary and grammar through ten branching conversations across JLPT N5–N1. Choose a level on Home or search across all levels by kanji, kana, romaji, English or grammar. Select **Play →** to open a conversation.
 
-Practice lets you tap a reply directly in the original 32 multiple-choice scenes and a sentence reconstruction exercise. Progress and sound preferences are saved in this browser. The chats use optional typing sounds and no speech.
+Hover over a Japanese phrase to see its reading and meaning. On touchscreens, tap the Japanese to look it up and tap the rest of the reply to send it. Select a sent bubble and choose **Change reply** to rewind within the current chat. Sound controls the optional UI and typing tones.
+
+Every chat starts at turn one when opened or reloaded. The browser saves your selected level, sound and translation preferences, and completed conversation IDs. Completed conversations have a checkmark on Home. At the end of a chat, choose **Replay without English** to start over with translations hidden. **Replay with English** turns them back on.
 
 ## Development
 
-Serve the directory with `python3 -m http.server 4173`. The live site uses native JavaScript modules. Add guided dialogue in `src/lessons.js` and practice content in `src/curriculum.js`.
+Run `python3 -m http.server 4173` from the project root to serve the native JavaScript modules. Guided dialogue lives in `src/lessons.js`, and the level and topic data live in `src/curriculum.js`.
 
-Run `python3 build_standalone.py` to refresh the offline copy, then `node tests/conversations.mjs` with Node 20.19 or newer. Tests traverse every authored path and exercise the bundled interaction handlers.
-
+Run `python3 build_standalone.py` to rebuild the offline `Kotoba.html`, then run `node tests/conversations.mjs` with Node 20.19 or newer. The tests traverse every authored dialogue branch and exercise Home, search, completion, replay, and word lookup in the bundled app.

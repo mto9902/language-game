@@ -3,7 +3,7 @@ import re
 
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ('curriculum', 'dictionary', 'graphics', 'audio', 'lessons', 'app')
+MODULES = ('curriculum', 'graphics', 'audio', 'lessons', 'app')
 
 
 def bundle_module(name):

@@ -5,16 +5,11 @@ import { UNITS } from '../src/curriculum.js';
 import { LESSONS, exchange, ROMAJI } from '../src/lessons.js';
 
 let paths = 0,
-  turns = 0,
-  scenes = 0;
+  turns = 0;
 for (const u of UNITS) {
   const l = LESSONS[u.id];
   assert.ok(l, u.id);
   turns += l.turns.length;
-  for (const scene of u.pools.flat()) {
-    assert.equal(scene.choices.filter((c) => c.correct).length, 1);
-    scenes++;
-  }
   function walk(h) {
     if (h.length === l.turns.length) {
       paths++;
@@ -38,7 +33,7 @@ for (const u of UNITS) {
   }
   walk([]);
 }
-console.log(UNITS.length, 'topics,', turns, 'turns,', paths, 'complete paths,', scenes, 'quiz scenes');
+console.log(UNITS.length, 'topics,', turns, 'turns,', paths, 'complete paths');
 
 // Exercise the actual bundled app with minimal DOM stubs, no audio or animation.
 const html = readFileSync(new URL('../Kotoba.html', import.meta.url), 'utf8');
@@ -74,93 +69,132 @@ function click(act, v = '') {
   };
   handlers.click({ target });
 }
+const storageKey = 'kotoba_chat_v3';
+const saved = () => JSON.parse(storage.get(storageKey));
+const featured = () => nodes['#featured'].innerHTML;
+const results = () => nodes['#results'].innerHTML;
+function search(value) {
+  handlers.input({ target: { id: 'search', value } });
+}
+function assertFirstTurn(id, withEnglish = true) {
+  const opening = LESSONS[id].turns[0]([]).incoming;
+  assert.doesNotMatch(root.innerHTML, /data-sent=|Conversation complete/);
+  assert.match(root.innerHTML, /data-act="reply"/);
+  for (const token of opening.tokens) assert.ok(root.innerHTML.includes(token.jp), token.jp);
+  assert.equal(root.innerHTML.includes('class="translation"'), withEnglish);
+}
+function complete(id) {
+  for (let i = 0; i < LESSONS[id].turns.length; i++) {
+    click('reply', i % 2);
+    assert.ok(root.innerHTML.includes(`data-sent="${i}"`));
+  }
+  assert.match(root.innerHTML, /Conversation complete/);
+}
+
 start();
-assert.match(nodes['#featured'].innerHTML, /Mika/);
-// An old draft picked the card. Only sent messages should carry over.
-storage.set('kotoba_chat_v3', JSON.stringify({ sessions: { 'n4-u2': { history: [], w: 1, f: 1 } } }));
+assert.match(root.innerHTML, /href="#">kotoba<\/a>/);
+assert.doesNotMatch(root.innerHTML, /Learn|Practice|>Grammar<|>Vocabulary<|class="filters"/);
+assert.equal((root.innerHTML.match(/type="search"/g) || []).length, 1);
+assert.equal((featured().match(/Play →/g) || []).length, 1);
+assert.equal((featured().match(/<a /g) || []).length, 1);
+assert.match(featured(), /Mika/);
+const cards = results().match(/<article[\s\S]*?<\/article>/g);
+assert.equal(cards.length, UNITS.filter((u) => u.level === 'N5').length);
+cards.forEach((card, i) => {
+  const u = UNITS.filter((u) => u.level === 'N5')[i];
+  assert.equal((card.match(/Play →/g) || []).length, 1);
+  assert.equal((card.match(/<a /g) || []).length, 1);
+  assert.ok(card.includes(LESSONS[u.id].focus));
+  assert.ok(card.includes(u.teachVocab.vocabItems.map((x) => x.chunk).join(' · ')));
+  assert.doesNotMatch(card, /class="gloss"|<details>/);
+});
+for (const value of ['妥協案', 'だきょうあん', 'ダキョウアン', 'dakyouan', 'dakyōan', 'compromise plan']) {
+  search(value);
+  assert.equal(featured(), '');
+  assert.match(results(), /#chat\/n2-u2/);
+  assert.match(results(), /class="gloss"/);
+}
+search('を余儀なくされる');
+assert.match(results(), /#chat\/n1-u1/);
+search('');
+assert.doesNotMatch(results(), /class="gloss"/);
+console.log('Home actions, topic cards, and cross-level search passed.');
+
+storage.set(storageKey, JSON.stringify({
+  level: 'N5', muted: true, hideEnglish: true, last: 'n5-u2',
+  completed: ['n4-u1', 'n5-u1'],
+  sessions: {
+    'n5-u1': { completed: true, done: false, history: [] },
+    'n5-u2': { done: true, history: [{ w: 0, f: 1 }] },
+    'n4-u2': { done: false, history: [{ w: 1, f: 1 }] },
+  },
+  practice: { 'n5-u1': { runs: 3 } },
+}));
 start();
+assert.deepEqual(saved(), {
+  level: 'N5', muted: true, hideEnglish: true, completed: ['n4-u1', 'n5-u1', 'n5-u2'],
+});
+assert.equal((results().match(/✓/g) || []).length, 2);
 go('chat/n4-u2');
-assert.doesNotMatch(
-  root.innerHTML,
-  /Keep chatting|Try this wording|How it came across|pd-chat-stage|send-arrow|data-act="pick"/,
-);
-assert.match(root.innerHTML, /財布<\/span><strong[^>]*>を忘れた<\/strong>/);
-assert.match(root.innerHTML, /財布<\/span><strong[^>]*>を忘れちゃった<\/strong>/);
+assertFirstTurn('n4-u2', false);
+const afterOpening = storage.get(storageKey);
 click('reply', 1);
 assert.match(root.innerHTML, /What did you miss/);
 assert.match(root.innerHTML, /<strong[^>]*>終電<\/strong><span[^>]*>を逃しちゃった/);
 assert.match(root.innerHTML, /<strong[^>]*>バス<\/strong><span[^>]*>を逃しちゃった/);
-start();
-assert.match(root.innerHTML, /What did you miss/);
-click('reply', 1);
-assert.match(root.innerHTML, /I went and missed the bus!/);
+assert.equal(storage.get(storageKey), afterOpening);
 click('rewind', 0);
-assert.match(root.innerHTML, /Say what you forgot/);
-go('chat/n5-u1');
+assertFirstTurn('n4-u2', false);
+assert.equal(storage.get(storageKey), afterOpening);
 click('reply', 1);
-assert.match(root.innerHTML, /out of coffee/);
+go('');
+assert.equal((results().match(/✓/g) || []).length, 1);
+go('chat/n4-u2');
+assertFirstTurn('n4-u2', false);
+click('reply', 1);
 start();
-assert.match(root.innerHTML, /out of coffee/);
+assertFirstTurn('n4-u2', false);
 click('menu');
-assert.match(root.innerHTML, /Change last reply/);
-click('rewind', 0);
-click('reply', 0);
-assert.match(root.innerHTML, /out of tea/);
-// Restore progress from the former two-column UI, paused after a reply.
-storage.set(
-  'kotoba_chat_v3',
-  JSON.stringify({ sessions: { 'n5-u1': { history: [{ w: 0, f: 1 }], sent: true, w: 0, f: 1 } } }),
-);
+let menu = root.innerHTML.match(/<aside class="thread-menu">([\s\S]*?)<\/aside>/)[1];
+assert.deepEqual([...menu.matchAll(/data-act="([^"]+)"/g)].map(([, act]) => act), ['translations', 'sound']);
+assert.match(menu, /Show translations/);
+assert.match(menu, /Sound off/);
+assert.match(menu, /<summary>Topic words<\/summary>/);
+assert.doesNotMatch(menu, /<a |Change last reply|Play again/);
+click('translations');
+assert.equal(saved().hideEnglish, false);
+console.log('Migration, fresh navigation and reload, in-session rewind, and thread menu passed.');
+
+storage.set(storageKey, JSON.stringify({ level: 'N5', muted: true, hideEnglish: false, completed: [] }));
+go('');
 start();
-assert.match(root.innerHTML, /out of tea/);
-for (const u of UNITS) {
+for (const [i, u] of UNITS.entries()) {
   go('chat/' + u.id);
-  if (u.id === 'n5-u1') click('rewind', 0);
-  for (let i = 0; i < LESSONS[u.id].turns.length; i++) {
-    click('reply', i % 2);
-    assert.match(root.innerHTML, /data-sent=/);
-  }
-  assert.match(root.innerHTML, /Conversation complete/);
-  go('build/' + u.id);
-  for (let i = 0; i < LESSONS[u.id].turns.length; i++) {
-    click('reveal');
-    let target = root.innerHTML.match(/Hide answer<\/button> ([^<]+)/)[1];
-    const tiles = [...root.innerHTML.matchAll(/data-act="tile" data-v="(\d+)"[^>]*>([^<]+)</g)];
-    function solve(rest, list) {
-      if (!list.length) return rest ? '' : [];
-      for (const tile of list)
-        if (rest.startsWith(tile[2])) {
-          const result = solve(
-            rest.slice(tile[2].length),
-            list.filter((x) => x !== tile),
-          );
-          if (result) return [tile[1], ...result];
-        }
-    }
-    for (const n of solve(target, tiles)) click('tile', n);
-    click('check');
-    assert.match(root.innerHTML, /Next scene|Finish practice/);
-    click('check');
-  }
-  assert.match(root.innerHTML, /Practice complete/);
-  for (let pool = 0; pool < u.pools.length; pool++) {
-    go('quiz/' + u.id);
-    for (const unused of u.pools[pool]) {
-      const a = u.pools.flat().find((x) => root.innerHTML.includes('>' + x.title + '</h1>'));
-      const answer = a.choices.find((c) => c.correct).jp;
-      const buttons = Array.from(
-        root.innerHTML.matchAll(/data-act="select" data-v="(\d+)"[^>]*>(.*?)<\/button>/g),
-        ([, id, body]) => [body, id, body.split('<span class="touch-send">')[0].replace(/<[^>]+>/g, '')],
-      );
-      click('select', buttons.find((x) => x[2] !== answer)[1]);
-      click('select', buttons.find((x) => x[2] === answer)[1]);
-      assert.match(root.innerHTML, /Next scene|Finish practice/);
-      click('check');
-    }
-    assert.match(root.innerHTML, /Practice complete/);
-  }
+  assertFirstTurn(u.id);
+  complete(u.id);
+  assert.match(root.innerHTML, /data-act="replay"[^>]*>Replay without English<\/button>/);
+  const next = UNITS[i + 1];
+  assert.ok(root.innerHTML.includes(next ? `href="#chat/${next.id}">Next conversation →` : 'href="#">All conversations →'));
+  assert.ok(saved().completed.includes(u.id));
+  go('');
+  const card = results().match(/<article[\s\S]*?<\/article>/g).find((entry) => entry.includes(`#chat/${u.id}"`));
+  assert.match(card, /aria-label="Completed">✓/);
+  if (next?.level === u.level) assert.match(featured(), new RegExp('#chat/' + next.id));
+  go('chat/' + u.id);
+  assertFirstTurn(u.id);
 }
-console.log('Resume, rewind, comparison, completion, reconstruction and quiz retries passed.');
+complete(UNITS.at(-1).id);
+click('replay');
+assert.equal(saved().hideEnglish, true);
+assertFirstTurn(UNITS.at(-1).id, false);
+complete(UNITS.at(-1).id);
+assert.match(root.innerHTML, /Replay with English/);
+click('replay');
+assert.equal(saved().hideEnglish, false);
+assertFirstTurn(UNITS.at(-1).id);
+assert.deepEqual(saved().completed, UNITS.map((u) => u.id));
+assert.deepEqual(Object.keys(saved()), ['level', 'muted', 'hideEnglish', 'completed']);
+console.log('Completion marks, next conversation, and both replay directions passed.');
 
 // A word hover adds an overlay while leaving the transcript markup alone.
 go('chat/n2-u2');
@@ -203,7 +237,6 @@ console.log('Word hover preserves the chat layout and stays clear of the header.
 
 // Suggested replies preview the grammar without sending the reply.
 go('chat/n1-u1');
-click('rewind', 0);
 const suggested = root.innerHTML.match(/<strong class="pd-token" data-token="(\d+)">を余儀なくされました/);
 assert.ok(suggested);
 anchor.dataset.token = suggested[1];
