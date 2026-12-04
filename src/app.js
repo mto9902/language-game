@@ -246,7 +246,7 @@ function renderWarmup() {
         <div class="warmup-dots" role="img" aria-label="Step ${step + 1} of 3">${dots}</div>
         ${cards[step]()}
       </section>
-      ${btn('warmup-next', step === warmupSteps.length - 1 ? 'Start chat →' : 'Next →', 'dark warmup-next')}
+      ${btn('warmup-next', step === warmupSteps.length - 1 ? 'Start Practice →' : 'Next →', 'dark warmup-next')}
     </main>`;
 }
 

@@ -176,7 +176,7 @@ for (const u of UNITS) {
   press('Enter');
   assert.match(root.innerHTML, /Step 3 of 3 · Words/);
   assert.match(root.innerHTML, /○ ○ ●/);
-  assert.match(root.innerHTML, /Start chat →/);
+  assert.match(root.innerHTML, /Start Practice →/);
   assert.equal((root.innerHTML.match(/data-act="warmup-word"/g) || []).length, 6);
   assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 0);
   click('warmup-word', 1);
