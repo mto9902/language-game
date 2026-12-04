@@ -451,15 +451,15 @@ textarea {
 }
 .stamp-dot.is-finished {background:#141310}
 
-.pd-unit-list {display:flow-root}
+.pd-unit-list {display:flow-root;margin-inline:10px}
 
 .pd-unit-card {
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:16px;
-  padding:14px 18px;
-  border-top:1px solid rgba(20, 19, 16, 0.1);
+  padding:12px 21px;
+  border-top:1px solid rgba(20, 19, 16, 0.2);
 }
 
 .pd-lcd-messages {
@@ -584,28 +584,40 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .sound {border:1.5px solid currentColor;padding:7px 13px;border-radius:30px}
 .finder {justify-content:space-between}
 .finder h1 {margin:0;font-size:clamp(21px, 3.1vw, 27px);letter-spacing:-.03em;line-height:1.25}
-.finder input {border:1px solid var(--text);border-radius:30px;padding:11px 18px;font-size:16px;width:395px;max-width:100%;min-height:44px;background:var(--white)}
+.finder input {border:1px solid #141310;border-radius:999px;padding:11px 20px;font-size:16px;width:395px;max-width:100%;min-height:50px;background:var(--white)}
 .topic-title {gap:7px;color:var(--lcd-ink)}
 .topic-title h3 {margin:0;font-size:clamp(17px, 2.4vw, 21px);letter-spacing:-.02em;line-height:1.25}
 .level-tag {background:var(--brand-yellow);padding:3px 7px;border-radius:7px;font-weight:800;font-size:14px}
-.completion-mark {color:var(--dark-gray);font-size:14px}
 .card-copy {min-width:0;overflow-wrap:anywhere}
+.card-actions {display:flex;align-items:center;gap:10px;flex:none}
+.completion-stamp {
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:24px;
+  border:1px solid currentColor;
+  border-radius:2px;
+  color:#8b3b34;
+  font-size:15px;
+  font-weight:700;
+  line-height:1;
+}
 .card-summary {font-size:16px;line-height:1.4;margin:4px 0 0}
 .patterns {color:var(--dark-gray);font-size:14px;line-height:1.4;margin:3px 0 0}
 .dark {display:inline-block;padding:11px 20px;background:var(--text);color:white;border-radius:30px;font-weight:700}
 .dark:hover {background:var(--purple)}
-.card-play {display:grid;place-items:center;flex:none;min-height:44px;background:var(--black);white-space:nowrap}
+.card-play {display:grid;place-items:center;min-height:48px;min-width:114px;background:var(--black);white-space:nowrap}
 .card-play:hover {background:var(--screen-black)}
 .planned-card {
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:12px;
-  margin:8px 14px;
+  margin:8px 4px;
   padding:10px 14px;
   background:#efefed;
-  border:1.5px dashed rgba(20, 19, 16, 0.25);
-  border-radius:10px;
+  border:1px dashed rgba(20, 19, 16, 0.28);
+  border-radius:14px;
 }
 .planned-card .topic-title {min-width:0;color:var(--dark-gray);overflow-wrap:anywhere}
 .planned-card .topic-title h3 {font-size:15px;font-weight:500;line-height:1.4}
@@ -615,11 +627,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .level-intro {margin:4px 0 12px;line-height:1.5}
 .finder + #results > .conversation-chapter:first-child {margin-top:12px}
 .conversation-chapter {
-  margin-bottom:12px;
+  margin-bottom:10px;
   overflow:hidden;
   background:#fff;
-  border:1.5px solid #141310;
-  border-radius:14px;
+  border:1px solid #141310;
+  border-radius:20px;
 }
 .conversation-chapter > summary {
   display:flex;
@@ -627,7 +639,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
   align-items:center;
   gap:12px;
   list-style:none;
-  padding:14px 18px;
+  padding:10px 31px;
+  min-height:52px;
   color:#141310;
   font-weight:800;
   font-size:clamp(16px, 2.3vw, 20px);
@@ -676,9 +689,12 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
 }
 @media(max-width:420px){
   .pd-upnext-hero {padding:16px}
-  .pd-unit-card,.conversation-chapter > summary {padding:12px;gap:10px}
-  .planned-card {margin:8px;padding:8px 10px;gap:8px}
-  .card-play {padding-inline:13px}
+  .pd-unit-list {margin-inline:8px}
+  .pd-unit-card {padding:12px 8px;gap:10px}
+  .conversation-chapter > summary {padding:12px 16px;gap:10px}
+  .planned-card {margin-inline:0;padding:8px 10px;gap:8px}
+  .card-actions {gap:7px}
+  .card-play {min-width:0;padding-inline:13px}
   .card-summary {font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -5525,13 +5541,15 @@ function conversationCard(entry, q) {
     <div class="card-copy">
       <div class="topic-title">${levelTag(u.level, q)}
         <h3>${esc(l.title)}</h3>
-        ${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}
       </div>
       <p class="card-summary">${esc(u.summary)}</p>
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
       ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
     </div>
-    ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
+    <div class="card-actions">
+      ${done(u.id) ? '<span class="completion-stamp" role="img" aria-label="Completed"><span lang="ja">済</span></span>' : ''}
+      ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
+    </div>
   </article>`;
 }
 

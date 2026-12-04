@@ -219,13 +219,15 @@ function conversationCard(entry, q) {
     <div class="card-copy">
       <div class="topic-title">${levelTag(u.level, q)}
         <h3>${esc(l.title)}</h3>
-        ${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}
       </div>
       <p class="card-summary">${esc(u.summary)}</p>
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
       ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
     </div>
-    ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
+    <div class="card-actions">
+      ${done(u.id) ? '<span class="completion-stamp" role="img" aria-label="Completed"><span lang="ja">済</span></span>' : ''}
+      ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
+    </div>
   </article>`;
 }
 

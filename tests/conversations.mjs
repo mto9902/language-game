@@ -174,7 +174,7 @@ playable.forEach((card, i) => {
   assert.ok(card.includes(u.summary));
   assert.ok(card.includes('dark card-play'));
   assert.doesNotMatch(card, /class="level-tag"/);
-  assert.doesNotMatch(card, /class="gloss"|<details>/);
+  assert.doesNotMatch(card, /class="gloss"|class="completion-stamp"|<details>/);
 });
 assert.match(results(), /<h3>は vs. が<\/h3>/);
 assert.equal(cards.filter((card) => card.includes('Coming soon') && !card.includes('<a ')).length, 30);
@@ -280,7 +280,7 @@ start();
 assert.deepEqual(saved(), {
   level: 'N5', muted: true, hideEnglish: true, completed: ['n4-u1', 'n5-u1', 'n5-u2'],
 });
-assert.equal((results().match(/class="completion-mark"/g) || []).length, 2);
+assert.equal((results().match(/class="completion-stamp"/g) || []).length, 2);
 assert.match(featured(), /2 of 32 finished/);
 assert.equal((featured().match(/stamp-dot is-finished/g) || []).length, 2);
 assert.match(featured(), /#warmup\/n4-u2/);
@@ -298,7 +298,7 @@ assert.equal(storage.get(storageKey), afterOpening);
 click('reply', 1);
 go('');
 assert.match(featured(), /1 of 48 finished/);
-assert.equal((results().match(/class="completion-mark"/g) || []).length, 1);
+assert.equal((results().match(/class="completion-stamp"/g) || []).length, 1);
 go('chat/n4-u2');
 assertFirstTurn('n4-u2', false);
 click('reply', 1);
@@ -327,7 +327,8 @@ for (const [i, u] of UNITS.entries()) {
   assert.ok(saved().completed.includes(u.id));
   go('');
   const card = results().match(/<article[\s\S]*?<\/article>/g).find((entry) => entry.includes(`#warmup/${u.id}"`));
-  assert.match(card, /aria-label="Completed">✓/);
+  assert.match(card, /<div class="card-actions">\s*<span class="completion-stamp" role="img" aria-label="Completed"><span lang="ja">済<\/span><\/span>\s*<a class="dark card-play"/);
+  assert.doesNotMatch(card, /✓/);
   const finished = UNITS.filter((unit) => unit.level === u.level && saved().completed.includes(unit.id)).length;
   assert.ok(featured().includes(`${finished} of ${ROADMAP[u.level].target} finished`));
   if (next) assert.ok(featured().includes(`href="#warmup/${next.id}"`));
