@@ -10,7 +10,7 @@ for (const u of UNITS) {
   const l = LESSONS[u.id];
   assert.ok(l, u.id);
   const { forms, moments } = l.warmup;
-  assert.equal(forms.length, 2, u.id);
+  assert.equal(forms.length, u.id === 'n5-u1' ? 3 : 2, u.id);
   assert.equal(moments.length, 2, u.id);
   assert.equal(u.teachVocab.vocabItems.length, 6, u.id);
   turns += l.turns.length;
@@ -209,6 +209,15 @@ for (const u of UNITS) {
   press('Escape');
   assert.equal(context.location.hash, '#');
 }
+go('warmup/n5-u1');
+click('warmup-form', 2);
+assert.match(root.innerHTML, /<mark>をください<\/mark>/);
+assert.match(root.innerHTML, /Could I have the menu, please\?/);
+go('chat/n5-u1');
+click('reply', 0);
+click('reply', 0);
+assert.match(root.innerHTML, /Make a polite request/);
+assert.match(root.innerHTML, /<strong[^>]*>をください<\/strong>/);
 go('warmup/unknown');
 assert.match(root.innerHTML, /Find a conversation/);
 console.log('All ten warmups, step buttons, grammar and word toggles, keyboard controls, Skip, and fresh starts passed.');

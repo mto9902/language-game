@@ -172,6 +172,15 @@ export const LESSONS = {
         exampleEnd: 'でいい',
         exampleEn: 'Black tea is fine.',
       },
+      {
+        label: '〜をください',
+        slot: 'Noun',
+        attach: '+ をください',
+        feel: 'Politely asks for a specific item.',
+        exampleStem: 'メニュー',
+        exampleEnd: 'をください',
+        exampleEn: 'Could I have the menu, please?',
+      },
     ],
     moments: [
       {
