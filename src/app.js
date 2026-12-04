@@ -40,7 +40,6 @@ if (JSON.stringify(stored) !== JSON.stringify(progress)) save();
 const fresh = () => ({ history: [], done: false });
 let unit, lesson, s, timer;
 let query = '';
-let featuredId;
 let warmup;
 const warmupSteps = ['How it works', 'When to use which', 'Words'];
 const hiragana = (text) =>
@@ -143,9 +142,8 @@ const menuChapters = Object.fromEntries(levels.map((level) => [
     }),
   })),
 ]));
-const plannedCards = Object.values(menuChapters).flatMap(
-  (chapters) => chapters.flatMap(({ cards }) => cards.filter((card) => !card.u)),
-);
+const playableInLevelOrder = levels.flatMap((level) => catalog.filter(({ u }) => u.level === level));
+const stampColumns = { N5: 8, N4: 12, N3: 11, N2: 12, N1: 10 };
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
@@ -153,46 +151,45 @@ function home() {
     <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => btn('level', l, 'pd-level-tab ' + (l === progress.level && !query ? 'is-here' : ''), l, pressed(l === progress.level && !query))).join('')}</div>
     <div id="featured"></div>
     <div class="finder"><h1 id="directory-title">${progress.level} Conversations</h1>
-    <input id="search" type="search" placeholder="Search topics, words, or grammar…" aria-label="Search all levels" value="${esc(query)}"></div>
+    <input id="search" type="search" placeholder="Search topics, words, or grammar..." aria-label="Search all levels" value="${esc(query)}"></div>
     <div id="results"></div></main>`;
 }
 function progressHero() {
-  const unfinished = catalog.filter(({ u }) => !done(u.id));
-  const selected = levels.indexOf(progress.level);
-  const playOrder = [...levels.slice(selected), ...levels.slice(0, selected)];
-  const nextLevel = playOrder.find((level) => unfinished.some(({ u }) => u.level === level));
-  const pool = nextLevel
-    ? unfinished.filter(({ u }) => u.level === nextLevel)
-    : catalog.filter(({ u }) => u.level === progress.level);
-  const pick = pool.find(({ u }) => u.id === featuredId) ?? pool[Math.floor(Math.random() * pool.length)];
-  if (!pick) return '';
-  const { u, l } = pick;
-  featuredId = u.id;
   const level = progress.level;
-  const entries = catalog.filter((entry) => entry.u.level === level);
-  const finished = entries.filter((entry) => done(entry.u.id)).length;
-  const stamps = menuChapters[level].flatMap(({ target, cards }) =>
-    Array.from({ length: Math.max(target, cards.length) }, (_, i) => {
-      const unit = cards[i]?.u;
-      const state = !unit ? ' is-planned' : done(unit.id) ? ' is-finished' : '';
-      return `<span class="stamp-dot${state}"></span>`;
-    }),
-  );
+  const entries = playableInLevelOrder.filter(({ u }) => u.level === level);
+  const nextPlayable = playableInLevelOrder.find(({ u }) => !done(u.id));
+  const pick = nextPlayable ?? entries[0] ?? playableInLevelOrder[0];
+  if (!pick) return '';
+  const finishedInLevel = entries.filter(({ u }) => done(u.id)).length;
+  const plannedNames = menuChapters[level].flatMap(({ title, target, cards }) => [
+    ...cards.filter((card) => !card.u).map((card) => card.title),
+    ...Array.from({ length: Math.max(0, target - cards.length) }, (_, i) =>
+      `${title} · Planned lesson ${cards.length + i + 1}`,
+    ),
+  ]);
+  const totalInLevel = entries.length + plannedNames.length;
+  const marks = [
+    ...entries.map(({ u, l }) => `<span class="stamp-dot${done(u.id) ? ' is-finished' : ''}" title="${esc(l.title)}"></span>`),
+    ...plannedNames.map((name) => `<span class="stamp-dot" title="${esc(name)}"></span>`),
+  ].join('');
   return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
-    <div>
+    <div class="progress-copy">
       <p class="progress-kicker">Your progress</p>
-      <h2 id="home-progress" class="pd-upnext-title">${finished} of ${stamps.length} finished</h2>
-      <p class="pd-upnext-desc">${nextLevel ? 'Next up' : 'Replay'}: ${esc(l.title)} (${u.level})</p>
+      <h2 id="home-progress" class="pd-upnext-title">${finishedInLevel} of ${totalInLevel} finished</h2>
+      <p class="pd-upnext-desc">${nextPlayable ? 'Next up' : 'Replay'}: ${esc(pick.l.title)} (${pick.u.level})</p>
+      ${link('warmup/' + pick.u.id, nextPlayable ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
     </div>
-    ${link('warmup/' + u.id, nextLevel ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
-    <div class="progress-stamps">
-      <div class="pd-lcd-hud-text">${level} Stamps</div>
-      <div class="stamp-marks" role="img" aria-label="${finished} finished, ${entries.length} playable, ${stamps.length} total">
-        ${stamps.join('')}
-      </div>
+    <div class="progress-stamps" style="--stamp-columns: ${stampColumns[level]}">
+      <div class="stamp-header"><span>${level} STAMPS</span><span>${finishedInLevel} / ${totalInLevel}</span></div>
+      <div class="stamp-marks" role="img"
+        aria-label="${finishedInLevel} finished, ${entries.length} playable, ${totalInLevel} total">${marks}</div>
     </div>
   </section>`;
 }
+
+const chapterChevron = `<svg class="chapter-chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+  <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
 
 function levelTag(level, q) {
   return q ? `<span class="level-tag">${level}</span>` : '';
@@ -200,9 +197,9 @@ function levelTag(level, q) {
 
 function conversationCard(entry, q) {
   if (!entry.u) {
-    return `<article class="pd-unit-card planned-card">
-      <div class="topic-title">${levelTag(entry.level, q)}<h2>${esc(entry.title)}</h2></div>
-      <span class="card-status">In development</span>
+    return `<article class="planned-card">
+      <div class="topic-title">${levelTag(entry.level, q)}<h3>${esc(entry.title)}</h3></div>
+      <span class="status-pill">Coming soon</span>
     </article>`;
   }
   const { u, l, indexed } = entry;
@@ -212,7 +209,8 @@ function conversationCard(entry, q) {
   return `<article class="pd-unit-card">
     <div class="card-copy">
       <div class="topic-title">${levelTag(u.level, q)}
-        <h2>${esc(l.title)}</h2>
+        <h3>${esc(l.title)}</h3>
+        ${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}
       </div>
       <p class="card-summary">${esc(u.summary)}</p>
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
@@ -222,16 +220,24 @@ function conversationCard(entry, q) {
   </article>`;
 }
 
-function chapterCards() {
-  const { description, target, points } = ROADMAP[progress.level];
-  const chapters = menuChapters[progress.level].map(({ title, target, cards }) =>
-    `<details class="conversation-chapter"${cards.some((entry) => entry.u) ? ' open' : ''}>
-      <summary>${esc(title)} <small>${target} lessons planned</small></summary>
-      <div class="pd-unit-list">${cards.map((entry) => conversationCard(entry, '')).join('')}</div>
-    </details>`,
-  );
-  return `<p class="level-intro">${esc(description)} <span>${target} lessons · ~${points} points planned</span></p>
-    ${chapters.join('')}`;
+function chapterCards(q) {
+  const level = progress.level;
+  const groups = q ? levels.flatMap((level) => menuChapters[level]) : menuChapters[level];
+  const chapters = groups.map(({ title, cards }) => {
+    const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
+    if (!matches.length) return '';
+    const ready = matches.filter((entry) => entry.u);
+    const planned = matches.filter((entry) => !entry.u);
+    const status = ready.length ? `${ready.length} ready` : `${planned.length} coming soon`;
+    return `<details class="conversation-chapter"${q || ready.length ? ' open' : ''}>
+      <summary><span class="chapter-title">${esc(title)}</span>
+        <span class="chapter-meta"><span class="status-pill">${status}</span>${chapterChevron}</span>
+      </summary>
+      <div class="pd-unit-list">${[...ready, ...planned].map((entry) => conversationCard(entry, q)).join('')}</div>
+    </details>`;
+  }).join('');
+  if (q) return chapters || '<p>No matches. Try a different word.</p>';
+  return `<p class="level-intro">${esc(ROADMAP[level].description)}</p>${chapters}`;
 }
 
 function directory() {
@@ -243,10 +249,7 @@ function directory() {
   });
   app.querySelector('#directory-title').textContent = q ? 'Search results' : `${progress.level} Conversations`;
   app.querySelector('#featured').innerHTML = q ? '' : progressHero();
-  const matches = q ? [...catalog, ...plannedCards].filter((entry) => entry.index.includes(q)) : [];
-  app.querySelector('#results').innerHTML = q
-    ? `<div class="pd-unit-list">${matches.map((entry) => conversationCard(entry, q)).join('') || '<p>No matches. Try a different word.</p>'}</div>`
-    : chapterCards();
+  app.querySelector('#results').innerHTML = chapterCards(q);
 }
 function soundButton() {
   return btn('sound', progress.muted ? 'Sound off' : 'Sound on', 'sound', '', pressed(!progress.muted));
@@ -706,9 +709,7 @@ function route() {
   unit = ['chat', 'warmup'].includes(path) ? UNITS.find((u) => u.id === id) : null;
   warmup = unit && path === 'warmup' ? { step: 0, form: 0, words: new Set() } : null;
   s = null;
-  if (!unit) {
-    featuredId = undefined;
-  } else {
+  if (unit) {
     lesson = LESSONS[id];
     if (!warmup) {
       s = fresh();

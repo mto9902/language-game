@@ -364,7 +364,7 @@ textarea {
   padding: 30px 32px;
   margin-bottom: 30px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 1fr auto;
   gap: 20px 24px;
   align-items: center;
 }
@@ -388,7 +388,7 @@ textarea {
 }
 
 .pd-upnext-desc {
-  margin: 0;
+  margin: 0 0 18px;
   font-size: 18px;
   line-height: 1.48;
   color: rgba(255, 255, 255, 0.94);
@@ -396,7 +396,6 @@ textarea {
 
 .pd-upnext-cta {
   display: inline-flex;
-  justify-self: start;
   align-items: center;
   gap: 8px;
   background-color: var(--brand-yellow);
@@ -417,60 +416,46 @@ textarea {
 }
 
 .progress-stamps {
-  grid-column: 1 / -1;
-  min-width: 0;
-  padding: 14px 18px;
-  color: var(--lcd-ink);
-  background:
-    linear-gradient(146deg, transparent 35%, var(--lcd-paper) 35% 61%, transparent 61%),
-    radial-gradient(#14131022 1px, transparent 1px) 0 0 / 3px 3px var(--lcd-paper);
-  border: 3px solid var(--lcd-ink);
-  border-radius: 13px;
+  width: calc(var(--stamp-columns) * 18px + 27px);
+  max-width: 100%;
+  padding: 12px 14px;
+  color: #141310;
+  background: radial-gradient(#14131026 1px, transparent 1px) 0 0 / 3px 3px #d8dad3;
+  border: 2.5px solid #141310;
+  border-radius: 10px;
 }
 
+.stamp-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  margin-bottom:8px;
+  font:15px/1.2 var(--font-pixel);
+}
 .stamp-marks {
   display:grid;
-  grid-template-columns:repeat(auto-fill, 14px);
-  gap:7px 8px;
-  padding-block:3px;
+  grid-template-columns:repeat(var(--stamp-columns), minmax(0, 1fr));
+  gap:6px;
+  justify-items:center;
 }
 .stamp-dot {
-  display:block;
-  width:14px;
-  height:14px;
-  border:2px solid var(--lcd-ink);
+  width:min(100%, 12px);
+  aspect-ratio:1;
+  border:1.5px solid #141310;
   border-radius:50%;
 }
-.stamp-dot.is-finished {background:var(--lcd-ink)}
-.stamp-dot.is-planned {border-style:dotted;opacity:.48}
+.stamp-dot.is-finished {background:#141310}
 
-.pd-unit-list {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
+.pd-unit-list {display:flow-root}
 
 .pd-unit-card {
-  display:grid;
-  grid-template-columns:minmax(0, 1fr) auto;
+  display:flex;
+  justify-content:space-between;
   align-items:center;
   gap:16px;
-  background-color: var(--card-bg);
-  border-radius: 20px;
-  padding: 27px 32px;
-}
-
-.pd-lcd-hud-text {
-  font-family: var(--font-pixel);
-  margin-bottom: 5px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: #141310;
-  text-transform: uppercase;
+  padding:14px 18px;
+  border-top:1px solid rgba(20, 19, 16, 0.1);
 }
 
 .pd-lcd-messages {
@@ -594,29 +579,74 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .link:hover,summary:hover {color:var(--purple)}
 .sound {border:1.5px solid currentColor;padding:7px 13px;border-radius:30px}
 .finder {justify-content:space-between}
-.finder h1,.topic-title h2 {margin:0;font-size:clamp(21px, 3.1vw, 27px);letter-spacing:-.03em;line-height:1.25}
+.finder h1 {margin:0;font-size:clamp(21px, 3.1vw, 27px);letter-spacing:-.03em;line-height:1.25}
 .finder input {border:1px solid var(--text);border-radius:30px;padding:11px 18px;font-size:16px;width:395px;max-width:100%;min-height:44px;background:var(--white)}
 .topic-title {gap:7px;color:var(--lcd-ink)}
+.topic-title h3 {margin:0;font-size:clamp(17px, 2.4vw, 21px);letter-spacing:-.02em;line-height:1.25}
 .level-tag {background:var(--brand-yellow);padding:3px 7px;border-radius:7px;font-weight:800;font-size:14px}
+.completion-mark {color:var(--dark-gray);font-size:14px}
 .card-copy {min-width:0;overflow-wrap:anywhere}
-.card-summary {font-size:17px;line-height:1.5;margin:8px 0}
-.patterns {color:var(--dark-gray);font-size:15px;line-height:1.5;margin:0}
+.card-summary {font-size:16px;line-height:1.4;margin:4px 0 0}
+.patterns {color:var(--dark-gray);font-size:14px;line-height:1.4;margin:3px 0 0}
 .dark {display:inline-block;padding:11px 20px;background:var(--text);color:white;border-radius:30px;font-weight:700}
 .dark:hover {background:var(--purple)}
-.card-play {display:grid;place-items:center;min-height:44px;background:var(--black);white-space:nowrap}
+.card-play {display:grid;place-items:center;flex:none;min-height:44px;background:var(--black);white-space:nowrap}
 .card-play:hover {background:var(--screen-black)}
-.card-status {color:var(--dark-gray);font-size:14px;font-weight:700}
-.planned-card .topic-title {min-width:0;overflow-wrap:anywhere}
-.planned-card .topic-title h2 {font-size:clamp(17px, 2.4vw, 21px);line-height:1.4}
+.planned-card {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin:8px 14px;
+  padding:10px 14px;
+  background:#efefed;
+  border:1.5px dashed rgba(20, 19, 16, 0.25);
+  border-radius:10px;
+}
+.planned-card .topic-title {min-width:0;color:var(--dark-gray);overflow-wrap:anywhere}
+.planned-card .topic-title h3 {font-size:15px;font-weight:500;line-height:1.4}
 .gloss {line-height:1.65;margin:12px 0}
 .gloss div {padding:6px 0;border-bottom:1px dotted var(--subtler)}
 .gloss span {color:var(--dark-gray)}
-.level-intro {margin:13px 0 16px;line-height:1.5}
-.level-intro span {display:block;color:var(--dark-gray);font-size:14px}
-.conversation-chapter {border-top:1px solid var(--subtler)}
-.conversation-chapter > summary {min-height:44px;padding:12px 0;font-weight:800;text-decoration:none}
-.conversation-chapter > summary small {margin-inline-start:8px;color:var(--dark-gray);font-weight:500}
-.conversation-chapter .pd-unit-list {margin:0 0 16px}
+.level-intro {margin:4px 0 12px;line-height:1.5}
+.finder + #results > .conversation-chapter:first-child {margin-top:12px}
+.conversation-chapter {
+  margin-bottom:12px;
+  overflow:hidden;
+  background:#fff;
+  border:1.5px solid #141310;
+  border-radius:14px;
+}
+.conversation-chapter > summary {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  list-style:none;
+  padding:14px 18px;
+  color:#141310;
+  font-weight:800;
+  font-size:clamp(16px, 2.3vw, 20px);
+  text-decoration:none;
+  cursor:pointer;
+}
+.conversation-chapter > summary::-webkit-details-marker {display:none}
+.conversation-chapter > summary:hover {background:#f5f5f3;color:#141310}
+.conversation-chapter > summary:focus-visible {outline-offset:-4px}
+.chapter-title {min-width:0;overflow-wrap:anywhere}
+.chapter-meta {display:flex;align-items:center;gap:8px;flex:none}
+.status-pill {
+  flex:none;
+  padding:3px 8px;
+  border-radius:999px;
+  background:#e5e5e0;
+  color:var(--dark-gray);
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.chapter-chevron {flex:none;transition:transform 160ms ease}
+.conversation-chapter[open] .chapter-chevron {transform:rotate(180deg)}
 
 .pd-bubble {min-width:0;overflow-wrap:anywhere}
 .translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
@@ -625,11 +655,9 @@ button.pd-token {font:inherit;color:inherit;background:transparent;border:0;bord
 button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yellow);color:#141310}
 
 @media(max-width:780px){
-  .pd-upnext-hero {grid-template-columns:1fr;gap:18px;padding:20px}
   .pd-roadmap-shell {padding:16px 14px 42px}
   .pd-level-strip {gap:4px;margin-top:0}
   .pd-level-tab {padding:8px 12px}
-  .pd-unit-card {padding:20px;gap:12px}
   .finder input {width:100%}
   .pd-portrait-box {width:46px;height:46px}
   .pd-bubble {font-size:18px;padding:9px 10px}
@@ -637,13 +665,17 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
   .pd-navbar-inner {gap:6px}
   .sound {font-size:13px;padding:7px 9px}
 }
+@media(max-width:720px){
+  .pd-upnext-hero {grid-template-columns:1fr;gap:18px;padding:20px}
+  .pd-navbar-inner {padding:10px 16px}
+}
 @media(max-width:420px){
-  .pd-upnext-hero,.pd-unit-card {padding:16px}
+  .pd-upnext-hero {padding:16px}
+  .pd-unit-card,.conversation-chapter > summary {padding:12px;gap:10px}
+  .planned-card {margin:8px;padding:8px 10px;gap:8px}
   .card-play {padding-inline:13px}
   .card-summary {font-size:15px}
-  .planned-card {grid-template-columns:1fr;gap:5px}
 }
-@media(max-width:720px){.pd-navbar-inner {padding:10px 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .related {margin-top:6px;font-size:15px}
@@ -5309,7 +5341,6 @@ if (JSON.stringify(stored) !== JSON.stringify(progress)) save();
 const fresh = () => ({ history: [], done: false });
 let unit, lesson, s, timer;
 let query = '';
-let featuredId;
 let warmup;
 const warmupSteps = ['How it works', 'When to use which', 'Words'];
 const hiragana = (text) =>
@@ -5412,9 +5443,8 @@ const menuChapters = Object.fromEntries(levels.map((level) => [
     }),
   })),
 ]));
-const plannedCards = Object.values(menuChapters).flatMap(
-  (chapters) => chapters.flatMap(({ cards }) => cards.filter((card) => !card.u)),
-);
+const playableInLevelOrder = levels.flatMap((level) => catalog.filter(({ u }) => u.level === level));
+const stampColumns = { N5: 8, N4: 12, N3: 11, N2: 12, N1: 10 };
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
@@ -5422,46 +5452,45 @@ function home() {
     <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => btn('level', l, 'pd-level-tab ' + (l === progress.level && !query ? 'is-here' : ''), l, pressed(l === progress.level && !query))).join('')}</div>
     <div id="featured"></div>
     <div class="finder"><h1 id="directory-title">${progress.level} Conversations</h1>
-    <input id="search" type="search" placeholder="Search topics, words, or grammar…" aria-label="Search all levels" value="${esc(query)}"></div>
+    <input id="search" type="search" placeholder="Search topics, words, or grammar..." aria-label="Search all levels" value="${esc(query)}"></div>
     <div id="results"></div></main>`;
 }
 function progressHero() {
-  const unfinished = catalog.filter(({ u }) => !done(u.id));
-  const selected = levels.indexOf(progress.level);
-  const playOrder = [...levels.slice(selected), ...levels.slice(0, selected)];
-  const nextLevel = playOrder.find((level) => unfinished.some(({ u }) => u.level === level));
-  const pool = nextLevel
-    ? unfinished.filter(({ u }) => u.level === nextLevel)
-    : catalog.filter(({ u }) => u.level === progress.level);
-  const pick = pool.find(({ u }) => u.id === featuredId) ?? pool[Math.floor(Math.random() * pool.length)];
-  if (!pick) return '';
-  const { u, l } = pick;
-  featuredId = u.id;
   const level = progress.level;
-  const entries = catalog.filter((entry) => entry.u.level === level);
-  const finished = entries.filter((entry) => done(entry.u.id)).length;
-  const stamps = menuChapters[level].flatMap(({ target, cards }) =>
-    Array.from({ length: Math.max(target, cards.length) }, (_, i) => {
-      const unit = cards[i]?.u;
-      const state = !unit ? ' is-planned' : done(unit.id) ? ' is-finished' : '';
-      return `<span class="stamp-dot${state}"></span>`;
-    }),
-  );
+  const entries = playableInLevelOrder.filter(({ u }) => u.level === level);
+  const nextPlayable = playableInLevelOrder.find(({ u }) => !done(u.id));
+  const pick = nextPlayable ?? entries[0] ?? playableInLevelOrder[0];
+  if (!pick) return '';
+  const finishedInLevel = entries.filter(({ u }) => done(u.id)).length;
+  const plannedNames = menuChapters[level].flatMap(({ title, target, cards }) => [
+    ...cards.filter((card) => !card.u).map((card) => card.title),
+    ...Array.from({ length: Math.max(0, target - cards.length) }, (_, i) =>
+      `${title} · Planned lesson ${cards.length + i + 1}`,
+    ),
+  ]);
+  const totalInLevel = entries.length + plannedNames.length;
+  const marks = [
+    ...entries.map(({ u, l }) => `<span class="stamp-dot${done(u.id) ? ' is-finished' : ''}" title="${esc(l.title)}"></span>`),
+    ...plannedNames.map((name) => `<span class="stamp-dot" title="${esc(name)}"></span>`),
+  ].join('');
   return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
-    <div>
+    <div class="progress-copy">
       <p class="progress-kicker">Your progress</p>
-      <h2 id="home-progress" class="pd-upnext-title">${finished} of ${stamps.length} finished</h2>
-      <p class="pd-upnext-desc">${nextLevel ? 'Next up' : 'Replay'}: ${esc(l.title)} (${u.level})</p>
+      <h2 id="home-progress" class="pd-upnext-title">${finishedInLevel} of ${totalInLevel} finished</h2>
+      <p class="pd-upnext-desc">${nextPlayable ? 'Next up' : 'Replay'}: ${esc(pick.l.title)} (${pick.u.level})</p>
+      ${link('warmup/' + pick.u.id, nextPlayable ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
     </div>
-    ${link('warmup/' + u.id, nextLevel ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
-    <div class="progress-stamps">
-      <div class="pd-lcd-hud-text">${level} Stamps</div>
-      <div class="stamp-marks" role="img" aria-label="${finished} finished, ${entries.length} playable, ${stamps.length} total">
-        ${stamps.join('')}
-      </div>
+    <div class="progress-stamps" style="--stamp-columns: ${stampColumns[level]}">
+      <div class="stamp-header"><span>${level} STAMPS</span><span>${finishedInLevel} / ${totalInLevel}</span></div>
+      <div class="stamp-marks" role="img"
+        aria-label="${finishedInLevel} finished, ${entries.length} playable, ${totalInLevel} total">${marks}</div>
     </div>
   </section>`;
 }
+
+const chapterChevron = `<svg class="chapter-chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+  <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
 
 function levelTag(level, q) {
   return q ? `<span class="level-tag">${level}</span>` : '';
@@ -5469,9 +5498,9 @@ function levelTag(level, q) {
 
 function conversationCard(entry, q) {
   if (!entry.u) {
-    return `<article class="pd-unit-card planned-card">
-      <div class="topic-title">${levelTag(entry.level, q)}<h2>${esc(entry.title)}</h2></div>
-      <span class="card-status">In development</span>
+    return `<article class="planned-card">
+      <div class="topic-title">${levelTag(entry.level, q)}<h3>${esc(entry.title)}</h3></div>
+      <span class="status-pill">Coming soon</span>
     </article>`;
   }
   const { u, l, indexed } = entry;
@@ -5481,7 +5510,8 @@ function conversationCard(entry, q) {
   return `<article class="pd-unit-card">
     <div class="card-copy">
       <div class="topic-title">${levelTag(u.level, q)}
-        <h2>${esc(l.title)}</h2>
+        <h3>${esc(l.title)}</h3>
+        ${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}
       </div>
       <p class="card-summary">${esc(u.summary)}</p>
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
@@ -5491,16 +5521,24 @@ function conversationCard(entry, q) {
   </article>`;
 }
 
-function chapterCards() {
-  const { description, target, points } = ROADMAP[progress.level];
-  const chapters = menuChapters[progress.level].map(({ title, target, cards }) =>
-    `<details class="conversation-chapter"${cards.some((entry) => entry.u) ? ' open' : ''}>
-      <summary>${esc(title)} <small>${target} lessons planned</small></summary>
-      <div class="pd-unit-list">${cards.map((entry) => conversationCard(entry, '')).join('')}</div>
-    </details>`,
-  );
-  return `<p class="level-intro">${esc(description)} <span>${target} lessons · ~${points} points planned</span></p>
-    ${chapters.join('')}`;
+function chapterCards(q) {
+  const level = progress.level;
+  const groups = q ? levels.flatMap((level) => menuChapters[level]) : menuChapters[level];
+  const chapters = groups.map(({ title, cards }) => {
+    const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
+    if (!matches.length) return '';
+    const ready = matches.filter((entry) => entry.u);
+    const planned = matches.filter((entry) => !entry.u);
+    const status = ready.length ? `${ready.length} ready` : `${planned.length} coming soon`;
+    return `<details class="conversation-chapter"${q || ready.length ? ' open' : ''}>
+      <summary><span class="chapter-title">${esc(title)}</span>
+        <span class="chapter-meta"><span class="status-pill">${status}</span>${chapterChevron}</span>
+      </summary>
+      <div class="pd-unit-list">${[...ready, ...planned].map((entry) => conversationCard(entry, q)).join('')}</div>
+    </details>`;
+  }).join('');
+  if (q) return chapters || '<p>No matches. Try a different word.</p>';
+  return `<p class="level-intro">${esc(ROADMAP[level].description)}</p>${chapters}`;
 }
 
 function directory() {
@@ -5512,10 +5550,7 @@ function directory() {
   });
   app.querySelector('#directory-title').textContent = q ? 'Search results' : `${progress.level} Conversations`;
   app.querySelector('#featured').innerHTML = q ? '' : progressHero();
-  const matches = q ? [...catalog, ...plannedCards].filter((entry) => entry.index.includes(q)) : [];
-  app.querySelector('#results').innerHTML = q
-    ? `<div class="pd-unit-list">${matches.map((entry) => conversationCard(entry, q)).join('') || '<p>No matches. Try a different word.</p>'}</div>`
-    : chapterCards();
+  app.querySelector('#results').innerHTML = chapterCards(q);
 }
 function soundButton() {
   return btn('sound', progress.muted ? 'Sound off' : 'Sound on', 'sound', '', pressed(!progress.muted));
@@ -5975,9 +6010,7 @@ function route() {
   unit = ['chat', 'warmup'].includes(path) ? UNITS.find((u) => u.id === id) : null;
   warmup = unit && path === 'warmup' ? { step: 0, form: 0, words: new Set() } : null;
   s = null;
-  if (!unit) {
-    featuredId = undefined;
-  } else {
+  if (unit) {
     lesson = LESSONS[id];
     if (!warmup) {
       s = fresh();

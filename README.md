@@ -2,7 +2,7 @@
 
 [Open Kotoba](https://kotoba-blush.vercel.app/) or [warm up for Mika’s café](https://kotoba-blush.vercel.app/#warmup/n5-u1).
 
-Kotoba teaches Japanese vocabulary and grammar through ten branching conversations across JLPT N5–N1. Home shows one stamp for each lesson in the selected level's target, with filled stamps for finished conversations. **Play next →** picks an unfinished conversation in the selected level, then moves to another level when needed. Browse or search the chapter cards to find playable conversations and topics marked **In development**.
+Kotoba teaches Japanese vocabulary and grammar through ten branching conversations across JLPT N5–N1. Home shows one stamp for each lesson in the selected level's target, with filled stamps for finished conversations. **Play next →** opens the first unfinished playable conversation in N5-to-N1 order. Browse or search the chapter cards to find playable conversations and topics marked **Coming soon**.
 
 **Play →** opens a fresh three-card warmup with a grammar comparison, two mini-dialogues and six topic words. Tap a progress dot to jump to its card. Use **Next →** to advance and **Start Practice →** to begin the conversation, or select **Skip** at any point. Arrow keys move between cards, Enter advances from the page or activates the focused control, and Escape returns home.
 

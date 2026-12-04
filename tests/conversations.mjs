@@ -70,14 +70,12 @@ const root = {
 nodes['#featured'] = {};
 nodes['#results'] = {};
 nodes['#directory-title'] = {};
-let random = 0;
 const context = {
   document: { getElementById: () => root },
   window: { addEventListener: (k, f) => (handlers[k] = f), scrollTo() {} },
   location: { hash: '' },
   localStorage: { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) },
   matchMedia: () => ({ matches: true }),
-  Math: Object.assign(Object.create(Math), { random: () => random }),
   clearTimeout,
 };
 const start = () => vm.runInNewContext(script, context);
@@ -130,28 +128,38 @@ assert.equal((root.innerHTML.match(/type="search"/g) || []).length, 1);
 assert.equal((featured().match(/Play next →/g) || []).length, 1);
 assert.equal((featured().match(/<a /g) || []).length, 1);
 assert.match(featured(), /0 of 32 finished/);
-assert.match(featured(), />N5 Stamps</);
+assert.match(featured(), />N5 STAMPS</);
+assert.match(featured(), />0 \/ 32</);
+assert.match(featured(), /--stamp-columns: 8/);
 assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 32);
-assert.equal((featured().match(/stamp-dot is-planned/g) || []).length, 30);
+assert.equal((featured().match(/class="stamp-dot[^"]*" title="[^"]+"/g) || []).length, 32);
+assert.match(featured(), /title="At Mika’s café"/);
 assert.match(featured(), /Mika/);
 assert.match(featured(), /#warmup\/n5-u1/);
-random = 0.99;
 go('');
-assert.match(featured(), /#warmup\/n5-u2/);
-assert.match(featured(), /At the checkout/);
+assert.match(featured(), /#warmup\/n5-u1/);
+click('level', 'N1');
+assert.match(featured(), /#warmup\/n5-u1/);
+assert.match(featured(), />N1 STAMPS</);
+assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 80);
 click('level', 'N3');
-assert.match(featured(), /#warmup\/n3-u2/);
-assert.match(featured(), />N3 Stamps</);
-assert.doesNotMatch(featured(), /N5 Stamps/);
+assert.match(featured(), /#warmup\/n5-u1/);
+assert.match(featured(), />N3 STAMPS</);
+assert.doesNotMatch(featured(), /N5 STAMPS/);
 assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 62);
 assert.equal(nodes['#directory-title'].textContent, 'N3 Conversations');
-assert.match(results(), /<summary>Subtext &amp; Conclusions/);
-assert.match(results(), /<summary>Deadlines, Timing &amp; Mishaps/);
-random = 0;
+assert.match(results(), /<span class="chapter-title">Subtext &amp; Conclusions/);
+assert.match(results(), /<span class="chapter-title">Deadlines, Timing &amp; Mishaps/);
 click('level', 'N5');
 assert.equal(nodes['#directory-title'].textContent, 'N5 Conversations');
-assert.match(results(), /32 lessons · ~85 points planned/);
+assert.match(root.innerHTML, /placeholder="Search topics, words, or grammar\.\.\."/);
+assert.match(results(), /Everyday survival/);
+assert.doesNotMatch(results(), /85 points planned/);
 assert.equal((results().match(/<details class="conversation-chapter"/g) || []).length, 6);
+assert.equal((results().match(/<details class="conversation-chapter" open>/g) || []).length, 1);
+assert.match(results(), /5 coming soon/);
+assert.match(results(), /2 ready/);
+assert.match(results(), /<svg class="chapter-chevron"/);
 assert.equal((results().match(/<a /g) || []).length, 2);
 const cards = results().match(/<article[\s\S]*?<\/article>/g);
 assert.equal(cards.length, 32);
@@ -168,13 +176,14 @@ playable.forEach((card, i) => {
   assert.doesNotMatch(card, /class="level-tag"/);
   assert.doesNotMatch(card, /class="gloss"|<details>/);
 });
-assert.match(results(), /<h2>は vs. が<\/h2>/);
-assert.equal(cards.filter((card) => card.includes('In development') && !card.includes('<a ')).length, 30);
+assert.match(results(), /<h3>は vs. が<\/h3>/);
+assert.equal(cards.filter((card) => card.includes('Coming soon') && !card.includes('<a ')).length, 30);
 for (const value of ['妥協案', 'だきょうあん', 'ダキョウアン', 'dakyouan', 'dakyōan', 'compromise plan']) {
   search(value);
   assert.equal(featured(), '');
   assert.equal(nodes['#directory-title'].textContent, 'Search results');
   assert.match(results(), /#warmup\/n2-u2/);
+  assert.match(results(), /<details class="conversation-chapter" open>/);
   assert.match(results(), /class="level-tag">N2/);
   assert.match(results(), /class="gloss"/);
 }
@@ -182,7 +191,8 @@ search('を余儀なくされる');
 assert.match(results(), /#warmup\/n1-u1/);
 search('ざるを得ない');
 assert.match(results(), /〜ざるを得ない vs. 〜に越したことはない/);
-assert.match(results(), /In development/);
+assert.match(results(), /Coming soon/);
+assert.match(results(), /<details class="conversation-chapter" open>/);
 assert.doesNotMatch(results(), /href="#warmup/);
 search('');
 assert.doesNotMatch(results(), /class="gloss"/);
@@ -270,7 +280,7 @@ start();
 assert.deepEqual(saved(), {
   level: 'N5', muted: true, hideEnglish: true, completed: ['n4-u1', 'n5-u1', 'n5-u2'],
 });
-assert.doesNotMatch(results(), /✓|completion-mark/);
+assert.equal((results().match(/class="completion-mark"/g) || []).length, 2);
 assert.match(featured(), /2 of 32 finished/);
 assert.equal((featured().match(/stamp-dot is-finished/g) || []).length, 2);
 assert.match(featured(), /#warmup\/n4-u2/);
@@ -288,7 +298,7 @@ assert.equal(storage.get(storageKey), afterOpening);
 click('reply', 1);
 go('');
 assert.match(featured(), /1 of 48 finished/);
-assert.doesNotMatch(results(), /✓|completion-mark/);
+assert.equal((results().match(/class="completion-mark"/g) || []).length, 1);
 go('chat/n4-u2');
 assertFirstTurn('n4-u2', false);
 click('reply', 1);
@@ -317,9 +327,10 @@ for (const [i, u] of UNITS.entries()) {
   assert.ok(saved().completed.includes(u.id));
   go('');
   const card = results().match(/<article[\s\S]*?<\/article>/g).find((entry) => entry.includes(`#warmup/${u.id}"`));
-  assert.doesNotMatch(card, /✓|completion-mark/);
+  assert.match(card, /aria-label="Completed">✓/);
   const finished = UNITS.filter((unit) => unit.level === u.level && saved().completed.includes(unit.id)).length;
   assert.ok(featured().includes(`${finished} of ${ROADMAP[u.level].target} finished`));
+  if (next) assert.ok(featured().includes(`href="#warmup/${next.id}"`));
   go('chat/' + u.id);
   assertFirstTurn(u.id);
 }
