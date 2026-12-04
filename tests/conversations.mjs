@@ -51,8 +51,9 @@ console.log(UNITS.length, 'topics,', turns, 'turns,', paths, 'complete paths');
 
 for (const [level, plan] of Object.entries(ROADMAP)) {
   assert.equal(plan.chapters.reduce((sum, chapter) => sum + chapter.target, 0), plan.target);
-  const published = plan.chapters.flatMap((chapter) => chapter.chats || []).sort();
+  const published = plan.chapters.flatMap(({ lessons }) => lessons.map(({ chat }) => chat).filter(Boolean)).sort();
   assert.deepEqual(published, UNITS.filter((u) => u.level === level).map((u) => u.id).sort());
+  assert.ok(plan.chapters.every(({ target, lessons }) => lessons.length <= target));
 }
 
 // Exercise the actual bundled app with minimal DOM stubs, no audio or animation.
@@ -128,8 +129,10 @@ assert.doesNotMatch(root.innerHTML, /Learn|Practice|>Grammar<|>Vocabulary<|class
 assert.equal((root.innerHTML.match(/type="search"/g) || []).length, 1);
 assert.equal((featured().match(/Play next →/g) || []).length, 1);
 assert.equal((featured().match(/<a /g) || []).length, 1);
-assert.match(featured(), /0 of 10 finished/);
-assert.equal((featured().match(/class="stamp-dot"/g) || []).length, UNITS.length);
+assert.match(featured(), /0 of 32 finished/);
+assert.match(featured(), />N5 Stamps</);
+assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 32);
+assert.equal((featured().match(/stamp-dot is-planned/g) || []).length, 30);
 assert.match(featured(), /Mika/);
 assert.match(featured(), /#warmup\/n5-u1/);
 random = 0.99;
@@ -138,18 +141,23 @@ assert.match(featured(), /#warmup\/n5-u2/);
 assert.match(featured(), /At the checkout/);
 click('level', 'N3');
 assert.match(featured(), /#warmup\/n3-u2/);
+assert.match(featured(), />N3 Stamps</);
+assert.doesNotMatch(featured(), /N5 Stamps/);
+assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 62);
 assert.equal(nodes['#directory-title'].textContent, 'N3 Conversations');
-assert.match(results(), /<h2>Subtext &amp; Conclusions<\/h2>/);
-assert.match(results(), /<h2>Deadlines, Timing &amp; Mishaps<\/h2>/);
+assert.match(results(), /<summary>Subtext &amp; Conclusions/);
+assert.match(results(), /<summary>Deadlines, Timing &amp; Mishaps/);
 random = 0;
 click('level', 'N5');
 assert.equal(nodes['#directory-title'].textContent, 'N5 Conversations');
-assert.match(results(), /2 playable now · Target of 32 lessons/);
-assert.equal((results().match(/-lesson target/g) || []).length, 6);
+assert.match(results(), /32 lessons · ~85 points planned/);
+assert.equal((results().match(/<details class="conversation-chapter"/g) || []).length, 6);
 assert.equal((results().match(/<a /g) || []).length, 2);
 const cards = results().match(/<article[\s\S]*?<\/article>/g);
-assert.equal(cards.length, UNITS.filter((u) => u.level === 'N5').length);
-cards.forEach((card, i) => {
+assert.equal(cards.length, 32);
+const playable = cards.filter((card) => card.includes('href="#warmup/'));
+assert.equal(playable.length, 2);
+playable.forEach((card, i) => {
   const u = UNITS.filter((u) => u.level === 'N5')[i];
   assert.equal((card.match(/Play →/g) || []).length, 1);
   assert.equal((card.match(/<a /g) || []).length, 1);
@@ -160,6 +168,8 @@ cards.forEach((card, i) => {
   assert.doesNotMatch(card, /class="level-tag"/);
   assert.doesNotMatch(card, /class="gloss"|<details>/);
 });
+assert.match(results(), /<h2>は vs. が<\/h2>/);
+assert.equal(cards.filter((card) => card.includes('In development') && !card.includes('<a ')).length, 30);
 for (const value of ['妥協案', 'だきょうあん', 'ダキョウアン', 'dakyouan', 'dakyōan', 'compromise plan']) {
   search(value);
   assert.equal(featured(), '');
@@ -170,6 +180,10 @@ for (const value of ['妥協案', 'だきょうあん', 'ダキョウアン', 'd
 }
 search('を余儀なくされる');
 assert.match(results(), /#warmup\/n1-u1/);
+search('ざるを得ない');
+assert.match(results(), /〜ざるを得ない vs. 〜に越したことはない/);
+assert.match(results(), /In development/);
+assert.doesNotMatch(results(), /href="#warmup/);
 search('');
 assert.doesNotMatch(results(), /class="gloss"/);
 console.log('Home actions, topic cards, and cross-level search passed.');
@@ -256,9 +270,9 @@ start();
 assert.deepEqual(saved(), {
   level: 'N5', muted: true, hideEnglish: true, completed: ['n4-u1', 'n5-u1', 'n5-u2'],
 });
-assert.equal((results().match(/✓/g) || []).length, 2);
-assert.match(featured(), /3 of 10 finished/);
-assert.equal((featured().match(/stamp-dot is-finished/g) || []).length, 3);
+assert.doesNotMatch(results(), /✓|completion-mark/);
+assert.match(featured(), /2 of 32 finished/);
+assert.equal((featured().match(/stamp-dot is-finished/g) || []).length, 2);
 assert.match(featured(), /#warmup\/n4-u2/);
 go('chat/n4-u2');
 assertFirstTurn('n4-u2', false);
@@ -273,7 +287,8 @@ assertFirstTurn('n4-u2', false);
 assert.equal(storage.get(storageKey), afterOpening);
 click('reply', 1);
 go('');
-assert.equal((results().match(/✓/g) || []).length, 1);
+assert.match(featured(), /1 of 48 finished/);
+assert.doesNotMatch(results(), /✓|completion-mark/);
 go('chat/n4-u2');
 assertFirstTurn('n4-u2', false);
 click('reply', 1);
@@ -302,7 +317,9 @@ for (const [i, u] of UNITS.entries()) {
   assert.ok(saved().completed.includes(u.id));
   go('');
   const card = results().match(/<article[\s\S]*?<\/article>/g).find((entry) => entry.includes(`#warmup/${u.id}"`));
-  assert.match(card, /aria-label="Completed">✓/);
+  assert.doesNotMatch(card, /✓|completion-mark/);
+  const finished = UNITS.filter((unit) => unit.level === u.level && saved().completed.includes(unit.id)).length;
+  assert.ok(featured().includes(`${finished} of ${ROADMAP[u.level].target} finished`));
   go('chat/' + u.id);
   assertFirstTurn(u.id);
 }
@@ -320,7 +337,7 @@ click('translations');
 assert.deepEqual(saved().completed, UNITS.map((u) => u.id));
 assert.deepEqual(Object.keys(saved()), ['level', 'muted', 'hideEnglish', 'completed']);
 go('');
-assert.match(featured(), /10 of 10 finished/);
+assert.match(featured(), /2 of 80 finished/);
 assert.match(featured(), /Play again →/);
 console.log('Completion marks, next conversation, and replay with either translation setting passed.');
 

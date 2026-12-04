@@ -48,8 +48,8 @@
   padding: 30px 32px;
   margin-bottom: 30px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 24px;
   align-items: center;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .pd-upnext-desc {
-  margin: 0 0 24px;
+  margin: 0;
   font-size: 18px;
   line-height: 1.48;
   color: rgba(255, 255, 255, 0.94);
@@ -80,6 +80,7 @@
 
 .pd-upnext-cta {
   display: inline-flex;
+  justify-self: start;
   align-items: center;
   gap: 8px;
   background-color: var(--brand-yellow);
@@ -100,7 +101,7 @@
 }
 
 .progress-stamps {
-  align-self: center;
+  grid-column: 1 / -1;
   min-width: 0;
   padding: 14px 18px;
   color: var(--lcd-ink);
@@ -111,23 +112,21 @@
   border-radius: 13px;
 }
 
-.stamp-row {
-  display: grid;
-  grid-template-columns: 2.25em minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  font: 16px/20px var(--font-pixel);
+.stamp-marks {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, 14px);
+  gap:7px 8px;
+  padding-block:3px;
 }
-
-.stamp-marks {display:flex;flex-wrap:wrap;gap:4px 6px;padding-block:3px}
 .stamp-dot {
   display:block;
-  flex:0 0 14px;
+  width:14px;
   height:14px;
   border:2px solid var(--lcd-ink);
   border-radius:50%;
 }
 .stamp-dot.is-finished {background:var(--lcd-ink)}
+.stamp-dot.is-planned {border-style:dotted;opacity:.48}
 
 .pd-unit-list {
   list-style: none;
@@ -283,7 +282,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .finder input {border:1px solid var(--text);border-radius:30px;padding:11px 18px;font-size:16px;width:395px;max-width:100%;min-height:44px;background:var(--white)}
 .topic-title {gap:7px;color:var(--lcd-ink)}
 .level-tag {background:var(--brand-yellow);padding:3px 7px;border-radius:7px;font-weight:800;font-size:14px}
-.completion-mark {color:var(--lcd-ink);font-size:17px}
 .card-copy {min-width:0;overflow-wrap:anywhere}
 .card-summary {font-size:17px;line-height:1.5;margin:8px 0}
 .patterns {color:var(--dark-gray);font-size:15px;line-height:1.5;margin:0}
@@ -291,18 +289,18 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .dark:hover {background:var(--purple)}
 .card-play {display:grid;place-items:center;min-height:44px;background:var(--black);white-space:nowrap}
 .card-play:hover {background:var(--screen-black)}
+.card-status {color:var(--dark-gray);font-size:14px;font-weight:700}
+.planned-card .topic-title {min-width:0;overflow-wrap:anywhere}
+.planned-card .topic-title h2 {font-size:clamp(17px, 2.4vw, 21px);line-height:1.4}
 .gloss {line-height:1.65;margin:12px 0}
 .gloss div {padding:6px 0;border-bottom:1px dotted var(--subtler)}
 .gloss span {color:var(--dark-gray)}
-.conversation-chapter + .conversation-chapter {margin-top:25px}
-.conversation-chapter > h2 {margin:16px 0 -5px;font-size:17px}
-.curriculum-roadmap {margin-top:26px;padding:15px 0;border-top:1px solid var(--subtler)}
-.curriculum-roadmap summary {font-weight:700}
-.curriculum-roadmap p {line-height:1.6;margin:6px 0}
-.curriculum-roadmap ul {list-style:none;margin:14px 0 0;padding:0}
-.curriculum-roadmap li {padding:12px 0;border-top:1px solid var(--subtler)}
-.curriculum-roadmap small {display:block;margin-top:4px}
-.curriculum-roadmap small,.roadmap-count {color:var(--dark-gray)}
+.level-intro {margin:13px 0 16px;line-height:1.5}
+.level-intro span {display:block;color:var(--dark-gray);font-size:14px}
+.conversation-chapter {border-top:1px solid var(--subtler)}
+.conversation-chapter > summary {min-height:44px;padding:12px 0;font-weight:800;text-decoration:none}
+.conversation-chapter > summary small {margin-inline-start:8px;color:var(--dark-gray);font-weight:500}
+.conversation-chapter .pd-unit-list {margin:0 0 16px}
 
 .pd-bubble {min-width:0;overflow-wrap:anywhere}
 .translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
@@ -327,6 +325,7 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
   .pd-upnext-hero,.pd-unit-card {padding:16px}
   .card-play {padding-inline:13px}
   .card-summary {font-size:15px}
+  .planned-card {grid-template-columns:1fr;gap:5px}
 }
 @media(max-width:720px){.pd-navbar-inner {padding:10px 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

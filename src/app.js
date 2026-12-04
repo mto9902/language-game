@@ -122,13 +122,30 @@ const catalog = UNITS.map((u) => {
   }
   walk([]);
   const indexed = [...terms.values()].map((term) => ({ term, index: termIndex(term) }));
-  const chapter = ROADMAP[u.level].chapters.find(({ chats }) => chats?.includes(u.id));
+  const chapter = ROADMAP[u.level].chapters.find(({ lessons }) => lessons.some(({ chat }) => chat === u.id));
   const index = [u.level, u.title, u.summary, l.title, l.who, l.focus, u.grammarRowDetail, chapter?.title ?? '']
     .map(normalize)
     .concat(indexed.map((t) => t.index))
     .join('\n');
-  return { u, l, vocab, chapter, indexed, index };
+  return { u, l, vocab, indexed, index };
 });
+const menuChapters = Object.fromEntries(levels.map((level) => [
+  level, ROADMAP[level].chapters.map(({ title, target, lessons }) => ({
+    title,
+    target,
+    cards: lessons.map((lesson) => {
+      if (lesson.chat) return catalog.find(({ u }) => u.id === lesson.chat);
+      return {
+        title: lesson.title,
+        level,
+        index: [lesson.title, romanize(lesson.title), title, level].map(normalize).join('\n'),
+      };
+    }),
+  })),
+]));
+const plannedCards = Object.values(menuChapters).flatMap(
+  (chapters) => chapters.flatMap(({ cards }) => cards.filter((card) => !card.u)),
+);
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
@@ -151,35 +168,51 @@ function progressHero() {
   if (!pick) return '';
   const { u, l } = pick;
   featuredId = u.id;
-  const stamps = levels.map((level) => {
-    const entries = catalog.filter((entry) => entry.u.level === level);
-    const checked = entries.filter((entry) => done(entry.u.id)).length;
-    const marks = entries.map(({ u }) => `<span class="stamp-dot${done(u.id) ? ' is-finished' : ''}"></span>`).join('');
-    return `<div class="stamp-row"><span>${level}</span>
-      <span class="stamp-marks" role="img" aria-label="${checked} of ${entries.length} finished">${marks}</span></div>`;
-  }).join('');
+  const level = progress.level;
+  const entries = catalog.filter((entry) => entry.u.level === level);
+  const finished = entries.filter((entry) => done(entry.u.id)).length;
+  const stamps = menuChapters[level].flatMap(({ target, cards }) =>
+    Array.from({ length: Math.max(target, cards.length) }, (_, i) => {
+      const unit = cards[i]?.u;
+      const state = !unit ? ' is-planned' : done(unit.id) ? ' is-finished' : '';
+      return `<span class="stamp-dot${state}"></span>`;
+    }),
+  );
   return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
     <div>
       <p class="progress-kicker">Your progress</p>
-      <h2 id="home-progress" class="pd-upnext-title">${catalog.length - unfinished.length} of ${catalog.length} finished</h2>
+      <h2 id="home-progress" class="pd-upnext-title">${finished} of ${stamps.length} finished</h2>
       <p class="pd-upnext-desc">${nextLevel ? 'Next up' : 'Replay'}: ${esc(l.title)} (${u.level})</p>
-      ${link('warmup/' + u.id, nextLevel ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
     </div>
+    ${link('warmup/' + u.id, nextLevel ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
     <div class="progress-stamps">
-      <div class="pd-lcd-hud-text">Stamps</div>
-      ${stamps}
+      <div class="pd-lcd-hud-text">${level} Stamps</div>
+      <div class="stamp-marks" role="img" aria-label="${finished} finished, ${entries.length} playable, ${stamps.length} total">
+        ${stamps.join('')}
+      </div>
     </div>
   </section>`;
 }
 
-function conversationCard({ u, l, indexed }, q) {
+function levelTag(level, q) {
+  return q ? `<span class="level-tag">${level}</span>` : '';
+}
+
+function conversationCard(entry, q) {
+  if (!entry.u) {
+    return `<article class="pd-unit-card planned-card">
+      <div class="topic-title">${levelTag(entry.level, q)}<h2>${esc(entry.title)}</h2></div>
+      <span class="card-status">In development</span>
+    </article>`;
+  }
+  const { u, l, indexed } = entry;
   const hits = q ? indexed.filter((t) => t.index.includes(q)).slice(0, 3) : [];
   const gloss = ({ term: t }) =>
     `<div><b lang="ja">${esc(t.jp)}</b> <span lang="ja">${esc(t.reading)}</span> · ${esc(t.en)}</div>`;
   return `<article class="pd-unit-card">
     <div class="card-copy">
-      <div class="topic-title">${q ? `<span class="level-tag">${u.level}</span>` : ''}
-        <h2>${esc(l.title)}</h2>${done(u.id) ? '<span class="completion-mark" role="img" aria-label="Completed">✓</span>' : ''}
+      <div class="topic-title">${levelTag(u.level, q)}
+        <h2>${esc(l.title)}</h2>
       </div>
       <p class="card-summary">${esc(u.summary)}</p>
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
@@ -189,33 +222,16 @@ function conversationCard({ u, l, indexed }, q) {
   </article>`;
 }
 
-function chapterCards(list) {
-  // A single chapter needs no extra heading. Show headings as the level grows.
-  const chapters = [...ROADMAP[progress.level].chapters, undefined];
-  const groups = chapters.map((chapter) => ({
-    chapter, entries: list.filter((entry) => entry.chapter === chapter),
-  })).filter(({ entries }) => entries.length);
-  return groups.map(({ chapter, entries }) => `<section class="conversation-chapter">
-    ${groups.length > 1 ? `<h2>${esc(chapter?.title ?? 'Other conversations')}</h2>` : ''}
-    <div class="pd-unit-list">${entries.map((entry) => conversationCard(entry, '')).join('')}</div>
-  </section>`).join('');
-}
-
-function curriculumRoadmap(list) {
-  const { target, points, description, chapters } = ROADMAP[progress.level];
-  return `<details class="curriculum-roadmap">
-    <summary>${progress.level} curriculum roadmap</summary>
-    <p>${esc(description)}</p>
-    <p class="roadmap-count">${list.length} playable now · Target of ${target} lessons (~${points} grammar points)</p>
-    <ul>
-      ${chapters.map((chapter) => {
-        const playable = list.filter((entry) => entry.chapter === chapter).length;
-        return `<li><strong>${esc(chapter.title)}</strong>
-          <small>${chapter.target}-lesson target · ${playable ? `${playable} playable` : 'Planned'}</small>
-          <p>${esc(chapter.topics)}</p></li>`;
-      }).join('')}
-    </ul>
-  </details>`;
+function chapterCards() {
+  const { description, target, points } = ROADMAP[progress.level];
+  const chapters = menuChapters[progress.level].map(({ title, target, cards }) =>
+    `<details class="conversation-chapter"${cards.some((entry) => entry.u) ? ' open' : ''}>
+      <summary>${esc(title)} <small>${target} lessons planned</small></summary>
+      <div class="pd-unit-list">${cards.map((entry) => conversationCard(entry, '')).join('')}</div>
+    </details>`,
+  );
+  return `<p class="level-intro">${esc(description)} <span>${target} lessons · ~${points} points planned</span></p>
+    ${chapters.join('')}`;
 }
 
 function directory() {
@@ -227,10 +243,10 @@ function directory() {
   });
   app.querySelector('#directory-title').textContent = q ? 'Search results' : `${progress.level} Conversations`;
   app.querySelector('#featured').innerHTML = q ? '' : progressHero();
-  const list = catalog.filter(({ u, index }) => q ? index.includes(q) : u.level === progress.level);
+  const matches = q ? [...catalog, ...plannedCards].filter((entry) => entry.index.includes(q)) : [];
   app.querySelector('#results').innerHTML = q
-    ? `<div class="pd-unit-list">${list.map((entry) => conversationCard(entry, q)).join('') || '<p>No matches. Try a different word.</p>'}</div>`
-    : chapterCards(list) + curriculumRoadmap(list);
+    ? `<div class="pd-unit-list">${matches.map((entry) => conversationCard(entry, q)).join('') || '<p>No matches. Try a different word.</p>'}</div>`
+    : chapterCards();
 }
 function soundButton() {
   return btn('sound', progress.muted ? 'Sound off' : 'Sound on', 'sound', '', pressed(!progress.muted));
