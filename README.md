@@ -6,7 +6,7 @@ Kotoba teaches Japanese vocabulary and grammar through ten branching conversatio
 
 Hover over a Japanese phrase to see its reading and meaning. On touchscreens, tap the Japanese to look it up and tap the rest of the reply to send it. Select a sent bubble and choose **Change reply** to rewind within the current chat. Sound controls the optional UI and typing tones.
 
-Every chat starts at turn one when opened or reloaded. The browser saves your selected level, sound and translation preferences, and completed conversation IDs. Completed conversations have a checkmark on Home. At the end of a chat, choose **Replay without English** to start over with translations hidden. **Replay with English** turns them back on.
+Every chat starts at turn one when opened or reloaded. The browser saves your selected level, sound and translation preferences, and completed conversation IDs. Completed conversations have a checkmark on Home. At the end of a chat, choose **Replay** to start over with your current translation setting.
 
 ## Development
 

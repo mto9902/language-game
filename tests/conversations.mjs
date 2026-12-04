@@ -78,7 +78,7 @@ function search(value) {
 }
 function assertFirstTurn(id, withEnglish = true) {
   const opening = LESSONS[id].turns[0]([]).incoming;
-  assert.doesNotMatch(root.innerHTML, /data-sent=|Conversation complete/);
+  assert.doesNotMatch(root.innerHTML, /data-sent=|Conversation complete|Tap a reply to send it/);
   assert.match(root.innerHTML, /data-act="reply"/);
   for (const token of opening.tokens) assert.ok(root.innerHTML.includes(token.jp), token.jp);
   assert.equal(root.innerHTML.includes('class="translation"'), withEnglish);
@@ -88,7 +88,8 @@ function complete(id) {
     click('reply', i % 2);
     assert.ok(root.innerHTML.includes(`data-sent="${i}"`));
   }
-  assert.match(root.innerHTML, /Conversation complete/);
+  assert.match(root.innerHTML, /data-act="replay"[^>]*>Replay<\/button>/);
+  assert.doesNotMatch(root.innerHTML, /Conversation complete|data-act="reply"/);
 }
 
 start();
@@ -172,7 +173,6 @@ for (const [i, u] of UNITS.entries()) {
   go('chat/' + u.id);
   assertFirstTurn(u.id);
   complete(u.id);
-  assert.match(root.innerHTML, /data-act="replay"[^>]*>Replay without English<\/button>/);
   const next = UNITS[i + 1];
   assert.ok(root.innerHTML.includes(next ? `href="#chat/${next.id}">Next conversation →` : 'href="#">All conversations →'));
   assert.ok(saved().completed.includes(u.id));
@@ -183,18 +183,18 @@ for (const [i, u] of UNITS.entries()) {
   go('chat/' + u.id);
   assertFirstTurn(u.id);
 }
-complete(UNITS.at(-1).id);
-click('replay');
-assert.equal(saved().hideEnglish, true);
-assertFirstTurn(UNITS.at(-1).id, false);
-complete(UNITS.at(-1).id);
-assert.match(root.innerHTML, /Replay with English/);
-click('replay');
-assert.equal(saved().hideEnglish, false);
-assertFirstTurn(UNITS.at(-1).id);
+for (const hideEnglish of [false, true]) {
+  if (saved().hideEnglish !== hideEnglish) click('translations');
+  complete(UNITS.at(-1).id);
+  const beforeReplay = storage.get(storageKey);
+  click('replay');
+  assert.equal(storage.get(storageKey), beforeReplay);
+  assertFirstTurn(UNITS.at(-1).id, !hideEnglish);
+}
+click('translations');
 assert.deepEqual(saved().completed, UNITS.map((u) => u.id));
 assert.deepEqual(Object.keys(saved()), ['level', 'muted', 'hideEnglish', 'completed']);
-console.log('Completion marks, next conversation, and both replay directions passed.');
+console.log('Completion marks, next conversation, and replay with either translation setting passed.');
 
 // A word hover adds an overlay while leaving the transcript markup alone.
 go('chat/n2-u2');

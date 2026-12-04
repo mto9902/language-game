@@ -314,7 +314,6 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
 .quick-reply:hover {background:var(--brand-yellow)}
 .quick-reply {max-width:85%}
 .ending {display:flex;flex-direction:column;align-items:center;gap:14px}
-.ending small {font-weight:700;font-size:16px}
 .ending .dark {border:0;font-size:16px}
 @media(max-width:720px){
  .thread {width:100%;margin:0;flex:1}
@@ -397,11 +396,8 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
 .touch-send,.touch-lookup-hint {display:none}
 @media (any-pointer: coarse) {
   .touch-send {display:block;margin-top:5px;font-size:13px;font-weight:600}
-  .touch-lookup-hint {display:inline}
+  .touch-lookup-hint {display:block}
 }
 
 
 .quick-reply .pd-token.is-inspected {background:var(--lcd-ink);color:var(--white)}
-@media (any-pointer: coarse) {
-  .mouse-reply-hint {display:none}
-}

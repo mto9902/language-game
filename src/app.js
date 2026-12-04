@@ -355,7 +355,7 @@ function guidedReplies(turn) {
         );
       })
       .join('')}
-    ${s.history.length === 0 ? '<small class="gesture"><span class="mouse-reply-hint">Tap a reply to send it.</span><span class="touch-lookup-hint">Tap Japanese to look it up. Tap the rest to send.</span></small>' : ''}
+    ${s.history.length === 0 ? '<small class="gesture touch-lookup-hint">Tap Japanese to look it up. Tap the rest to send.</small>' : ''}
   </div>`;
 }
 function incoming(t, i) {
@@ -378,9 +378,9 @@ function sentMessages(turn, reply, index) {
 function learnTail() {
   if (!s.done) return guidedReplies(current());
   const next = UNITS[UNITS.indexOf(unit) + 1];
-  return `<div class="ending"><small>Conversation complete</small>
+  return `<div class="ending">
     ${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('', 'All conversations →', 'dark')}
-    ${btn('replay', progress.hideEnglish ? 'Replay with English' : 'Replay without English')}
+    ${btn('replay', 'Replay')}
   </div>`;
 }
 function learnChat() {
@@ -661,8 +661,6 @@ app.addEventListener('click', (e) => {
     }
     case 'replay':
       if (!s.done) return;
-      progress.hideEnglish = !progress.hideEnglish;
-      save();
       s = fresh();
       clearExtras();
       render(1);
