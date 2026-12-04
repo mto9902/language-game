@@ -144,13 +144,6 @@ const menuChapters = Object.fromEntries(levels.map((level) => [
 ]));
 const playableInLevelOrder = levels.flatMap((level) => catalog.filter(({ u }) => u.level === level));
 const stampColumns = { N5: 8, N4: 12, N3: 11, N2: 12, N1: 12 };
-const levelThemes = {
-  N5: 'Everyday basics',
-  N4: 'Daily life & favors',
-  N3: 'Work & storytelling',
-  N2: 'Formal Japanese',
-  N1: 'Advanced Japanese',
-};
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
@@ -183,7 +176,6 @@ function progressHero() {
   ].join('');
   return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
     <div class="progress-copy">
-      <p class="progress-kicker">JLPT ${level} · ${levelThemes[level]}</p>
       <h2 id="home-progress" class="pd-upnext-title">${finishedInLevel} of ${totalInLevel} finished</h2>
       <p class="pd-upnext-desc">${nextPlayable ? 'Next up' : 'Replay'}: ${esc(pick.l.title)} (${pick.u.level})</p>
       ${link('warmup/' + pick.u.id, nextPlayable ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
@@ -208,7 +200,6 @@ function conversationCard(entry, q) {
   if (!entry.u) {
     return `<article class="planned-card">
       <div class="topic-title">${levelTag(entry.level, q)}<h3>${esc(entry.title)}</h3></div>
-      <span class="status-pill">Coming soon</span>
     </article>`;
   }
   const { u, l, indexed } = entry;
@@ -219,15 +210,13 @@ function conversationCard(entry, q) {
     <div class="card-copy">
       <div class="topic-title">${levelTag(u.level, q)}
         <h3>${esc(l.title)}</h3>
+        ${done(u.id) ? '<span class="completion-stamp" role="img" aria-label="Completed"><span lang="ja">済</span></span>' : ''}
       </div>
       <p class="card-summary">${esc(u.summary)}</p>
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
       ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
     </div>
-    <div class="card-actions">
-      ${done(u.id) ? '<span class="completion-stamp" role="img" aria-label="Completed"><span lang="ja">済</span></span>' : ''}
-      ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
-    </div>
+    ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
   </article>`;
 }
 
@@ -239,10 +228,9 @@ function chapterCards(q) {
     if (!matches.length) return '';
     const ready = matches.filter((entry) => entry.u);
     const planned = matches.filter((entry) => !entry.u);
-    const status = ready.length ? `${ready.length} ready` : `${planned.length} coming soon`;
     return `<details class="conversation-chapter"${q || ready.length ? ' open' : ''}>
       <summary><span class="chapter-title">${esc(title)}</span>
-        <span class="chapter-meta"><span class="status-pill">${status}</span>${chapterChevron}</span>
+        ${chapterChevron}
       </summary>
       <div class="pd-unit-list">${[...ready, ...planned].map((entry) => conversationCard(entry, q)).join('')}</div>
     </details>`;
