@@ -718,6 +718,151 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
 
 .quick-reply .pd-token.is-inspected {background:var(--lcd-ink);color:var(--white)}
 
+.warmup-skip {
+  display:grid;
+  place-items:center;
+  flex:0 0 44px;
+  min-height:44px;
+  font-size:14px;
+}
+.warmup-skip:hover {text-decoration:underline}
+.warmup {
+  width:min(544px, calc(100% - 32px));
+  margin:clamp(24px, 6vh, 64px) auto 40px;
+  text-align:center;
+  color:var(--lcd-ink);
+}
+.warmup-lcd {
+  display:grid;
+  gap:22px;
+  padding:clamp(14px, 4vw, 32px);
+  background-color:var(--lcd-paper);
+  background-image:radial-gradient(#0001 1px, transparent 0);
+  background-size:3px 3px;
+  border:4px solid var(--lcd-ink);
+  border-radius:22px;
+}
+.warmup-dots {
+  font-size:22px;
+  letter-spacing:3px;
+  line-height:1;
+}
+.warmup-forms {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  align-items:stretch;
+  background:var(--white);
+  border:3px solid var(--lcd-ink);
+  border-radius:28px;
+}
+.warmup-form {
+  min-height:48px;
+  padding:8px 5px;
+  border:2px solid transparent;
+  border-radius:24px;
+  background:var(--white);
+  font-size:clamp(14px, 3.6vw, 21px);
+  font-weight:800;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.warmup-form[aria-pressed="true"] {
+  background:var(--brand-yellow);
+  border-color:var(--lcd-ink);
+}
+.warmup-panel {
+  min-width:0;
+  padding:14px 16px;
+  background:var(--white);
+  border:2px solid var(--lcd-ink);
+  border-radius:12px;
+  overflow-wrap:anywhere;
+}
+.warmup-rule p {margin:0;line-height:1.5}
+.warmup-rule .warmup-formula {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:6px 10px;
+  margin-bottom:10px;
+  font-size:clamp(17px, 4vw, 24px);
+  font-weight:800;
+}
+.warmup-slot {
+  display:inline-block;
+  padding:4px 8px;
+  border:2px dashed currentColor;
+  border-radius:8px;
+  font-size:.8em;
+}
+.warmup-rule .warmup-example {
+  display:grid;
+  gap:4px;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--lcd-ink);
+}
+.warmup-example [lang="ja"] {font-size:1.14em;font-weight:700}
+.warmup-example mark {background:#ffe9a3;color:inherit}
+.warmup-moments {display:grid;gap:20px}
+.warmup-moment {position:relative;padding-top:18px;text-align:left}
+.warmup-tag {
+  display:inline-block;
+  padding:4px 7px;
+  margin:-7px 0 8px;
+  border-radius:4px;
+  background:var(--black);
+  color:var(--white);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.warmup-prompt {
+  width:fit-content;
+  background:var(--lcd-paper);
+  padding:7px 10px;
+  border-radius:9px 9px 9px 2px;
+  font-size:15px;
+  line-height:1.4;
+}
+.warmup-response {display:grid;justify-items:end;gap:4px;margin-top:10px;text-align:right}
+.warmup-response div {
+  max-width:100%;
+  padding:7px 10px;
+  border-radius:9px 9px 2px 9px;
+  background:var(--black);
+  color:var(--white);
+  font-size:clamp(16px, 3.8vw, 20px);
+  font-weight:700;
+  line-height:1.4;
+}
+.warmup-response strong {color:var(--brand-yellow)}
+.warmup-response small {font-size:13px}
+.warmup-words {display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px}
+.warmup-word {
+  display:grid;
+  place-content:center;
+  gap:4px;
+  min-height:68px;
+  padding:7px;
+  border:2px solid var(--lcd-ink);
+  border-radius:12px;
+  background:var(--white);
+  overflow-wrap:anywhere;
+}
+.warmup-word[aria-expanded="true"] {background:var(--brand-yellow)}
+.warmup-word-jp {font-size:clamp(16px, 4.5vw, 24px);font-weight:800;line-height:1.3}
+.warmup-gloss {font-size:13px;line-height:1.4}
+.warmup-hint {margin:0;font-size:13px}
+.warmup-next,.warmup-next:hover {
+  min-height:44px;
+  margin-top:22px;
+  border:0;
+  background:var(--black);
+  font-size:16px;
+}
+
 </style>
 </head>
 <body>
@@ -3453,7 +3598,7 @@ const cake = ['いちご/-/strawberry', 'チョコ/ちょこ/chocolate'];
 function chooseWord(makeTurn, prompt, form = 0) {
   return (history) => ({ ...makeTurn(history), replyFocus: { prompt, form } });
 }
-const lesson = (title, who, character, focus, turns) => ({ title, who, character, focus, turns });
+const lesson = (title, who, character, focus, turns, warmup) => ({ title, who, character, focus, turns, warmup });
 const LESSONS = {
   'n5-u1': lesson('At Mika’s café', 'Mika', 'mika', 'がいい · でいい · をください', [
     chooseWord(
@@ -3544,7 +3689,44 @@ const LESSONS = {
             (f ? 'Mika wonders if another flavor would be better.' : 'Mika knows which flavor you want.'),
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜がいい',
+        slot: 'Noun',
+        attach: '+ がいい',
+        feel: 'Tells someone which option you actually want.',
+        exampleStem: '紅茶',
+        exampleEnd: 'がいい',
+        exampleEn: 'I’d like black tea.',
+      },
+      {
+        label: '〜でいい',
+        slot: 'Noun',
+        attach: '+ でいい',
+        feel: 'Accepts an option as good enough and can sound like settling.',
+        exampleStem: '紅茶',
+        exampleEnd: 'でいい',
+        exampleEn: 'Black tea is fine.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'CHOICE',
+        prompt: 'Mika: Coffee or tea?',
+        stem: '紅茶',
+        end: 'がいい',
+        caption: 'Warm pick',
+      },
+      {
+        tag: 'SOLD OUT',
+        prompt: 'Mika: Out of coffee. Tea?',
+        stem: '紅茶',
+        end: 'でいい',
+        caption: 'Tea is fine',
+      },
+    ],
+  }),
   'n5-u2': lesson('At the checkout', 'Cashier', 'clerk', '足りる · 足りない · はいりません', [
     () =>
       turn(
@@ -3619,7 +3801,44 @@ const LESSONS = {
             : '足りない flags a shortage, so the cashier checks the amount.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜が足ります',
+        slot: 'Noun',
+        attach: '+ が足ります',
+        feel: 'Politely says you have enough of something.',
+        exampleStem: '現金',
+        exampleEnd: 'が足ります',
+        exampleEn: 'I have enough cash.',
+      },
+      {
+        label: '〜が足りません',
+        slot: 'Noun',
+        attach: '+ が足りません',
+        feel: 'Politely says you are short of something.',
+        exampleStem: '現金',
+        exampleEnd: 'が足りません',
+        exampleEn: 'I don’t have enough cash.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'ENOUGH CASH',
+        prompt: 'Cashier: That comes to ¥1,000.',
+        stem: '現金',
+        end: 'が足ります',
+        caption: 'Ready to pay',
+      },
+      {
+        tag: 'SHORT ON CASH',
+        prompt: 'Cashier: Do you have enough cash?',
+        stem: '現金',
+        end: 'が足りません',
+        caption: 'Explain the shortage',
+      },
+    ],
+  }),
   'n4-u1': lesson('Getting ready for guests', 'Ken', 'ken', 'ている · てある', [
     () =>
       pair(
@@ -3678,7 +3897,44 @@ const LESSONS = {
           'じゃあ、/じゃあ/then 待つね。/まつね/I’ll_wait|Okay, I’ll wait.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜ている',
+        slot: 'Verb in て-form',
+        attach: '+ いる',
+        feel: 'With 開く, it describes the window’s current open state.',
+        exampleStem: '左の窓が開い',
+        exampleEnd: 'ている',
+        exampleEn: 'The left window is open.',
+      },
+      {
+        label: '〜てある',
+        slot: 'Transitive verb in て-form',
+        attach: '+ ある',
+        feel: 'Shows that someone deliberately left something in that state.',
+        exampleStem: '左の窓が開け',
+        exampleEnd: 'てある',
+        exampleEn: 'Someone has left the left window open on purpose.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'CHECKING',
+        prompt: 'Ken: Is the guest room window open?',
+        stem: '左の窓が開い',
+        end: 'ている',
+        caption: 'Report its state',
+      },
+      {
+        tag: 'PREPARING',
+        prompt: 'Ken: Did you air out the room?',
+        stem: '左の窓が開け',
+        end: 'てある',
+        caption: 'Left open deliberately',
+      },
+    ],
+  }),
   'n4-u2': lesson('A night of mishaps', 'Mika', 'mika', 'てしまう · ちゃう · じゃう', [
     () =>
       pair(
@@ -3742,7 +3998,44 @@ const LESSONS = {
           'じゃあ、/じゃあ/then また/-/again 買おう！/かおう/let’s_buy|Let’s buy some more!',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜てしまった',
+        slot: 'Verb in て-form',
+        attach: '+ しまった',
+        feel: 'Here it adds regret about something that already happened.',
+        exampleStem: '終電を逃し',
+        exampleEnd: 'てしまった',
+        exampleEn: 'Unfortunately, I missed the last train.',
+      },
+      {
+        label: '〜ちゃった',
+        slot: 'Verb ending in て',
+        attach: '→ 〜ちゃった',
+        feel: 'This is the casual spoken version of 〜てしまった.',
+        exampleStem: '終電を逃し',
+        exampleEnd: 'ちゃった',
+        exampleEn: 'I went and missed the last train!',
+      },
+    ],
+    moments: [
+      {
+        tag: 'TELLING THE STORY',
+        prompt: 'Mika: What happened last night?',
+        stem: '終電を逃し',
+        end: 'てしまった',
+        caption: 'Report with regret',
+      },
+      {
+        tag: 'CASUAL CHAT',
+        prompt: 'Mika: Did you get home okay?',
+        stem: '終電を逃し',
+        end: 'ちゃった',
+        caption: 'Casual regret',
+      },
+    ],
+  }),
   'n3-u1': lesson('Five minutes late', 'Ken', 'ken', '間に合う · 遅刻する · ごまかす', [
     () =>
       pair(
@@ -3804,7 +4097,48 @@ const LESSONS = {
           'うん、/うん/yes それがいい。/それがいい/that’s_best|Yeah, that’s best.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜で',
+        slot: 'Cause noun',
+        attach: '+ で',
+        feel: 'Gives the reason for being late in a neutral way.',
+        exampleStem: '寝坊',
+        exampleEnd: 'で',
+        exampleEn: 'I was late because I overslept.',
+        exampleAfter: '遅れた',
+      },
+      {
+        label: '〜のせいで',
+        slot: 'Cause noun',
+        attach: '+ のせいで',
+        feel: 'Places blame for a bad result on the cause you name.',
+        exampleStem: '寝坊',
+        exampleEnd: 'のせいで',
+        exampleEn: 'Oversleeping is why I was late.',
+        exampleAfter: '遅れた',
+      },
+    ],
+    moments: [
+      {
+        tag: 'QUICK UPDATE',
+        prompt: 'Ken: It’s nine already. What happened?',
+        stem: '寝坊',
+        end: 'で',
+        caption: 'Give the reason',
+        after: '遅れた',
+      },
+      {
+        tag: 'OWNING THE MISTAKE',
+        prompt: 'Ken: Why are you running late?',
+        stem: '寝坊',
+        end: 'のせいで',
+        caption: 'Blame the cause',
+        after: '遅れた',
+      },
+    ],
+  }),
   'n3-u2': lesson('Clearing up a misunderstanding', 'Mika', 'mika', 'わけじゃない · わけだ', [
     () =>
       pair(
@@ -3863,7 +4197,44 @@ const LESSONS = {
           'そうなの。/そうなの/exactly 意外と/いがいと/surprisingly 高いよ。/たかいよ/it’s_expensive|Exactly. It’s surprisingly expensive.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜わけじゃない',
+        slot: 'Clause',
+        attach: '+ わけじゃない',
+        feel: 'Corrects an assumption about why you did something.',
+        exampleStem: 'お酒が嫌いな',
+        exampleEnd: 'わけじゃない',
+        exampleEn: 'It’s not that I dislike alcohol.',
+      },
+      {
+        label: '〜わけだ',
+        slot: 'Clause',
+        attach: '+ わけだ',
+        feel: 'Shows that the new information makes something click.',
+        exampleStem: '家賃が安い',
+        exampleEnd: 'わけだ',
+        exampleEn: 'No wonder the rent is low.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'MISUNDERSTANDING',
+        prompt: 'Mika: You turned us down because you dislike drinking?',
+        stem: 'お酒が嫌いな',
+        end: 'わけじゃない',
+        caption: 'Correct the assumption',
+      },
+      {
+        tag: 'IT CLICKS',
+        prompt: 'Mika: My place is far from the station.',
+        stem: '家賃が安い',
+        end: 'わけだ',
+        caption: 'That explains it',
+      },
+    ],
+  }),
   'n2-u1': lesson('A risky discount', 'Manager', 'boss', 'かねる · かねない', [
     () =>
       pair(
@@ -3926,7 +4297,44 @@ const LESSONS = {
           '少し/すこし/a_little 安心しました。/あんしんしました/I’m_relieved|That’s a relief.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜かねます',
+        slot: 'Verb stem',
+        attach: '+ かねます',
+        feel: 'Politely says you are unable to agree to something.',
+        exampleStem: '半額での契約は承諾し',
+        exampleEnd: 'かねます',
+        exampleEn: 'I’m afraid we can’t accept half price.',
+      },
+      {
+        label: '〜かねません',
+        slot: 'Verb stem',
+        attach: '+ かねません',
+        feel: 'Warns that a bad outcome could really happen.',
+        exampleStem: '信用を失い',
+        exampleEnd: 'かねません',
+        exampleEn: 'We risk losing trust.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'REFUSAL',
+        prompt: 'Manager: The client wants half price.',
+        stem: '半額での契約は承諾し',
+        end: 'かねます',
+        caption: 'Polite refusal',
+      },
+      {
+        tag: 'RISK',
+        prompt: 'Manager: What if we promise too much?',
+        stem: '信用を失い',
+        end: 'かねません',
+        caption: 'Warn about risk',
+      },
+    ],
+  }),
   'n2-u2': lesson('Back to the negotiating table', 'Manager', 'boss', '譲る · 妥協案を出す · 白紙に戻る', [
     () =>
       pair(
@@ -3988,7 +4396,44 @@ const LESSONS = {
           'unimpressed',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜について妥協案を出す',
+        slot: 'Issue',
+        attach: '+ について妥協案を出す',
+        feel: 'Proposes a middle ground on the point under discussion.',
+        exampleStem: '支払い条件',
+        exampleEnd: 'について妥協案を出します',
+        exampleEn: 'I’ll propose a compromise on payment terms.',
+      },
+      {
+        label: '〜を白紙に戻す',
+        slot: 'Plan or terms',
+        attach: '+ を白紙に戻す',
+        feel: 'Scraps an existing plan or deal and starts that part over.',
+        exampleStem: '支払い条件',
+        exampleEnd: 'を白紙に戻します',
+        exampleEn: 'I’ll start over on the payment terms.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'MIDDLE GROUND',
+        prompt: 'Manager: Can we meet them halfway on payment?',
+        stem: '支払い条件',
+        end: 'について妥協案を出します',
+        caption: 'Offer a compromise',
+      },
+      {
+        tag: 'START OVER',
+        prompt: 'Manager: These terms won’t work. What now?',
+        stem: '支払い条件',
+        end: 'を白紙に戻します',
+        caption: 'Reset the terms',
+      },
+    ],
+  }),
   'n1-u1': lesson('A project in trouble', 'Editor', 'editor', 'を余儀なくされる · とは限らない', [
     () =>
       pair(
@@ -4049,7 +4494,44 @@ const LESSONS = {
           '根拠も/こんきょも/the_basis_too 教えてください。/おしえてください/please_tell_me|What makes you think so?',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜を余儀なくされる',
+        slot: 'Action noun',
+        attach: '+ を余儀なくされる',
+        feel: 'Says circumstances forced the subject to take an action.',
+        exampleStem: '計画の凍結',
+        exampleEnd: 'を余儀なくされました',
+        exampleEn: 'The company was forced to freeze the project.',
+      },
+      {
+        label: '〜とは限らない',
+        slot: 'Plain clause',
+        attach: '+ とは限らない',
+        feel: 'Pushes back on a conclusion that seems certain.',
+        exampleStem: '中止になる',
+        exampleEnd: 'とは限りません',
+        exampleEn: 'It won’t necessarily be cancelled.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'FORCED DECISION',
+        prompt: 'Editor: What did the funding shortage force them to do?',
+        stem: '計画の凍結',
+        end: 'を余儀なくされました',
+        caption: 'Had no choice',
+      },
+      {
+        tag: 'UNCERTAIN OUTCOME',
+        prompt: 'Editor: Does putting safety first mean cancellation?',
+        stem: '中止になる',
+        end: 'とは限りません',
+        caption: 'Leave room for doubt',
+      },
+    ],
+  }),
   'n1-u2': lesson('Before the press conference', 'Editor', 'editor', '発覚する · ないとも限らない', [
     () =>
       pair(
@@ -4113,7 +4595,44 @@ const LESSONS = {
           'unimpressed',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜が発覚する',
+        slot: 'Hidden issue',
+        attach: '+ が発覚する',
+        feel: 'Reports that misconduct or another hidden problem came to light.',
+        exampleStem: '不祥事',
+        exampleEnd: 'が発覚しました',
+        exampleEn: 'Misconduct has come to light.',
+      },
+      {
+        label: '〜ないとも限らない',
+        slot: 'Verb in ない-form',
+        attach: '+ とも限らない',
+        feel: 'Says you cannot rule out the outcome named by the verb.',
+        exampleStem: '辞任し',
+        exampleEnd: 'ないとも限りません',
+        exampleEn: 'We can’t rule out a resignation.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'CONFIRMED',
+        prompt: 'Editor: What came to light?',
+        stem: '不祥事',
+        end: 'が発覚しました',
+        caption: 'Report the discovery',
+      },
+      {
+        tag: 'STILL POSSIBLE',
+        prompt: 'Editor: Could the president resign?',
+        stem: '辞任し',
+        end: 'ないとも限りません',
+        caption: 'Keep the possibility open',
+      },
+    ],
+  }),
 };
 function pair(incoming, goal, a, b, left, right) {
   const options = [left, right];
@@ -4246,6 +4765,9 @@ if (JSON.stringify(stored) !== JSON.stringify(progress)) save();
 const fresh = () => ({ history: [], done: false });
 let unit, lesson, s, timer;
 let query = '';
+let featuredId;
+let warmup;
+const warmupSteps = ['How it works', 'When to use which', 'Words'];
 const hiragana = (text) =>
   text.normalize('NFKC').replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 const normalize = (text) =>
@@ -4349,14 +4871,15 @@ function directory() {
     tab.setAttribute('aria-pressed', String(active));
   });
   const list = catalog.filter(({ u, index }) => q ? index.includes(q) : u.level === progress.level);
-  const pick = list.find(({ u }) => !done(u.id)) ?? list[0];
+  const pick = list.find(({ u }) => u.id === featuredId) ?? list[Math.floor(Math.random() * list.length)];
   let hero = '';
   if (!q && pick) {
     const { u, l } = pick;
+    featuredId = u.id;
     const opening = l.turns[0]([]).incoming;
     hero = `<section class="pd-upnext-hero"><div><h2 class="pd-upnext-title">${esc(l.title)}</h2>
       <p class="pd-upnext-desc">Chat with ${esc(l.who)}.<br><strong lang="ja">${esc(l.focus)}</strong></p>
-      ${link('chat/' + u.id, 'Play →', 'pd-upnext-cta')}
+      ${link('warmup/' + u.id, 'Play →', 'pd-upnext-cta')}
       </div><div class="preview"><div class="pd-lcd-hud-text">${esc(l.who)} · JLPT ${u.level}</div>
       <div class="pd-msg-row"><div class="pd-portrait-box">${renderPortraitSvg(l.character, 'happy')}</div><div class="pd-bubble" lang="ja">${esc(opening.jp)}</div></div></div></section>`;
   }
@@ -4369,7 +4892,7 @@ function directory() {
     <p class="patterns" lang="ja">${esc(l.focus)}</p>
     <p lang="ja">${vocab.map((x) => esc(x.jp)).join(' · ')}</p>
     ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
-    <div class="actions">${link('chat/' + u.id, 'Play →', 'dark')}</div></article>`;
+    <div class="actions">${link('warmup/' + u.id, 'Play →', 'dark')}</div></article>`;
   });
   app.querySelector('#results').innerHTML = `<div class="pd-unit-list">${cards.join('') || '<p>No matches. Try a different word.</p>'}</div>`;
 }
@@ -4382,16 +4905,86 @@ function tone(k) {
 let tokens = [],
   menu = false;
 function header(title, sub) {
+  const action = warmup
+    ? link('chat/' + unit.id, 'Skip', 'warmup-skip')
+    : btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"');
   return `<header class="thread-head"><div>
    <a class="thread-back" href="#" aria-label="Back to all conversations">←</a>
    <div class="thread-name"><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>
-   ${btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"')}
+   ${action}
    ${menu ? `<aside class="thread-menu">
      ${btn('translations', progress.hideEnglish ? 'Show translations' : 'Hide translations')}
      ${soundButton()}
      <details><summary>Topic words</summary>${unit.teachVocab.vocabItems.map((x) => `<p><b lang="ja">${esc(x.chunk)}</b> <span lang="ja">${esc(x.reading)}</span><br>${esc(x.gloss)}</p>`).join('')}</details>
    </aside>` : ''}
  </div></header>`;
+}
+
+function warmupFormula() {
+  const { forms } = lesson.warmup;
+  const form = forms[warmup.form];
+  return `<div class="warmup-forms" role="group" aria-label="Grammar points">
+    ${forms.map(({ label }, i) => btn('warmup-form', esc(label), 'warmup-form', i, `lang="ja" ${pressed(i === warmup.form)}`)).join('')}
+    </div>
+    <div class="warmup-panel warmup-rule">
+      <p class="warmup-formula"><span class="warmup-slot">${esc(form.slot)}</span> <span lang="ja">${esc(form.attach)}</span></p>
+      <p>${esc(form.feel)}</p>
+      <p class="warmup-example"><span lang="ja">${esc(form.exampleStem)}<mark>${esc(form.exampleEnd)}</mark>${esc(form.exampleAfter)}</span>
+      <span>${esc(form.exampleEn)}</span></p>
+    </div>`;
+}
+
+function warmupMoments() {
+  return `<div class="warmup-moments">
+    ${lesson.warmup.moments.map(({ tag, prompt, stem, end, after, caption }) => `
+      <div class="warmup-panel warmup-moment">
+        <span class="warmup-tag">${esc(tag)}</span>
+        <div class="warmup-prompt">${esc(prompt)}</div>
+        <div class="warmup-response">
+          <div lang="ja">${esc(stem)}<strong>${esc(end)}</strong>${esc(after)}</div>
+          <small>${esc(caption)}</small>
+        </div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function warmupWords() {
+  const words = unit.teachVocab.vocabItems.map(({ chunk, reading, gloss }, i) => {
+    const open = warmup.words.has(i);
+    const shortGloss = gloss.split(' (')[0].split(' / ')[0];
+    return btn('warmup-word',
+      `<span class="warmup-word-jp" lang="ja">${esc(chunk)}</span>
+       <span class="warmup-gloss" ${open ? '' : 'hidden'}><span lang="ja">${esc(reading)}</span> · ${esc(shortGloss)}</span>`,
+      'warmup-word', i, `aria-expanded="${open}"`);
+  });
+  return `<div class="warmup-words">${words.join('')}</div>
+    <p class="warmup-hint">Tap a word for its reading</p>`;
+}
+
+function renderWarmup() {
+  const { step } = warmup;
+  const dots = warmupSteps.map((_, i) => i === step ? '●' : '○').join(' ');
+  const cards = [warmupFormula, warmupMoments, warmupWords];
+  return header(lesson.title, `Step ${step + 1} of 3 · ${warmupSteps[step]}`) +
+    `<main class="warmup">
+      <section class="warmup-lcd" aria-label="${warmupSteps[step]}">
+        <div class="warmup-dots" role="img" aria-label="Step ${step + 1} of 3">${dots}</div>
+        ${cards[step]()}
+      </section>
+      ${btn('warmup-next', step === warmupSteps.length - 1 ? 'Start chat →' : 'Next →', 'dark warmup-next')}
+    </main>`;
+}
+
+function moveWarmup(delta) {
+  const next = warmup.step + delta;
+  if (next < 0) {
+    location.hash = '#';
+  } else if (next >= warmupSteps.length) {
+    location.hash = '#chat/' + unit.id;
+  } else {
+    warmup.step = next;
+    render(0, true);
+  }
 }
 let wordPopup = null;
 let dismissTimer;
@@ -4736,7 +5329,7 @@ function render(n = 0, preserve = false) {
   const before = app.querySelector('.conversation')?.scrollTop || 0;
   const focus = document.activeElement;
   tokens = [];
-  app.innerHTML = !unit ? home() : learnChat();
+  app.innerHTML = !unit ? home() : warmup ? renderWarmup() : learnChat();
   if (!unit) directory();
   const box = app.querySelector('.conversation');
   animate(n);
@@ -4752,16 +5345,22 @@ function render(n = 0, preserve = false) {
 function route() {
   const [path, id] = location.hash.slice(1).split('/');
   clearExtras();
-  unit = path === 'chat' ? UNITS.find((u) => u.id === id) : null;
-  if (unit) {
+  unit = ['chat', 'warmup'].includes(path) ? UNITS.find((u) => u.id === id) : null;
+  warmup = unit && path === 'warmup' ? { step: 0, form: 0, words: new Set() } : null;
+  s = null;
+  if (!unit) {
+    featuredId = undefined;
+  } else {
     lesson = LESSONS[id];
-    s = fresh();
-    if (progress.level !== unit.level) {
-      progress.level = unit.level;
-      save();
+    if (!warmup) {
+      s = fresh();
+      if (progress.level !== unit.level) {
+        progress.level = unit.level;
+        save();
+      }
     }
   }
-  render(unit ? 1 : 0);
+  render(s ? 1 : 0);
   window.scrollTo(0, 0);
 }
 app.addEventListener('input', (e) => {
@@ -4770,7 +5369,24 @@ app.addEventListener('input', (e) => {
     directory();
   }
 });
-app.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', (e) => {
+  if (warmup) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      location.hash = '#';
+    } else if (
+      e.key === 'ArrowLeft' || e.key === 'ArrowRight' ||
+      (e.key === 'Enter' && !e.target?.closest('button, a'))
+    ) {
+      e.preventDefault();
+      if (!e.repeat) {
+        tone('tap');
+        moveWarmup(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    }
+    return;
+  }
   if (e.key !== 'Escape') return;
   if (wordPopup) {
     const { anchor, panel } = wordPopup;
@@ -4820,6 +5436,19 @@ app.addEventListener('click', (e) => {
     return;
   }
   tone('tap');
+  if (warmup) {
+    if (act === 'warmup-next') {
+      moveWarmup(1);
+    } else if (act === 'warmup-form' && lesson.warmup.forms[k]) {
+      warmup.form = k;
+      render(0, true);
+    } else if (act === 'warmup-word' && unit.teachVocab.vocabItems[k]) {
+      if (warmup.words.has(k)) warmup.words.delete(k);
+      else warmup.words.add(k);
+      render(0, true);
+    }
+    return;
+  }
   switch (act) {
     case 'level':
       progress.level = v;

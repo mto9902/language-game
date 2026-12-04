@@ -61,7 +61,7 @@ const cake = ['いちご/-/strawberry', 'チョコ/ちょこ/chocolate'];
 function chooseWord(makeTurn, prompt, form = 0) {
   return (history) => ({ ...makeTurn(history), replyFocus: { prompt, form } });
 }
-const lesson = (title, who, character, focus, turns) => ({ title, who, character, focus, turns });
+const lesson = (title, who, character, focus, turns, warmup) => ({ title, who, character, focus, turns, warmup });
 export const LESSONS = {
   'n5-u1': lesson('At Mika’s café', 'Mika', 'mika', 'がいい · でいい · をください', [
     chooseWord(
@@ -152,7 +152,44 @@ export const LESSONS = {
             (f ? 'Mika wonders if another flavor would be better.' : 'Mika knows which flavor you want.'),
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜がいい',
+        slot: 'Noun',
+        attach: '+ がいい',
+        feel: 'Tells someone which option you actually want.',
+        exampleStem: '紅茶',
+        exampleEnd: 'がいい',
+        exampleEn: 'I’d like black tea.',
+      },
+      {
+        label: '〜でいい',
+        slot: 'Noun',
+        attach: '+ でいい',
+        feel: 'Accepts an option as good enough and can sound like settling.',
+        exampleStem: '紅茶',
+        exampleEnd: 'でいい',
+        exampleEn: 'Black tea is fine.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'CHOICE',
+        prompt: 'Mika: Coffee or tea?',
+        stem: '紅茶',
+        end: 'がいい',
+        caption: 'Warm pick',
+      },
+      {
+        tag: 'SOLD OUT',
+        prompt: 'Mika: Out of coffee. Tea?',
+        stem: '紅茶',
+        end: 'でいい',
+        caption: 'Tea is fine',
+      },
+    ],
+  }),
   'n5-u2': lesson('At the checkout', 'Cashier', 'clerk', '足りる · 足りない · はいりません', [
     () =>
       turn(
@@ -227,7 +264,44 @@ export const LESSONS = {
             : '足りない flags a shortage, so the cashier checks the amount.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜が足ります',
+        slot: 'Noun',
+        attach: '+ が足ります',
+        feel: 'Politely says you have enough of something.',
+        exampleStem: '現金',
+        exampleEnd: 'が足ります',
+        exampleEn: 'I have enough cash.',
+      },
+      {
+        label: '〜が足りません',
+        slot: 'Noun',
+        attach: '+ が足りません',
+        feel: 'Politely says you are short of something.',
+        exampleStem: '現金',
+        exampleEnd: 'が足りません',
+        exampleEn: 'I don’t have enough cash.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'ENOUGH CASH',
+        prompt: 'Cashier: That comes to ¥1,000.',
+        stem: '現金',
+        end: 'が足ります',
+        caption: 'Ready to pay',
+      },
+      {
+        tag: 'SHORT ON CASH',
+        prompt: 'Cashier: Do you have enough cash?',
+        stem: '現金',
+        end: 'が足りません',
+        caption: 'Explain the shortage',
+      },
+    ],
+  }),
   'n4-u1': lesson('Getting ready for guests', 'Ken', 'ken', 'ている · てある', [
     () =>
       pair(
@@ -286,7 +360,44 @@ export const LESSONS = {
           'じゃあ、/じゃあ/then 待つね。/まつね/I’ll_wait|Okay, I’ll wait.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜ている',
+        slot: 'Verb in て-form',
+        attach: '+ いる',
+        feel: 'With 開く, it describes the window’s current open state.',
+        exampleStem: '左の窓が開い',
+        exampleEnd: 'ている',
+        exampleEn: 'The left window is open.',
+      },
+      {
+        label: '〜てある',
+        slot: 'Transitive verb in て-form',
+        attach: '+ ある',
+        feel: 'Shows that someone deliberately left something in that state.',
+        exampleStem: '左の窓が開け',
+        exampleEnd: 'てある',
+        exampleEn: 'Someone has left the left window open on purpose.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'CHECKING',
+        prompt: 'Ken: Is the guest room window open?',
+        stem: '左の窓が開い',
+        end: 'ている',
+        caption: 'Report its state',
+      },
+      {
+        tag: 'PREPARING',
+        prompt: 'Ken: Did you air out the room?',
+        stem: '左の窓が開け',
+        end: 'てある',
+        caption: 'Left open deliberately',
+      },
+    ],
+  }),
   'n4-u2': lesson('A night of mishaps', 'Mika', 'mika', 'てしまう · ちゃう · じゃう', [
     () =>
       pair(
@@ -350,7 +461,44 @@ export const LESSONS = {
           'じゃあ、/じゃあ/then また/-/again 買おう！/かおう/let’s_buy|Let’s buy some more!',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜てしまった',
+        slot: 'Verb in て-form',
+        attach: '+ しまった',
+        feel: 'Here it adds regret about something that already happened.',
+        exampleStem: '終電を逃し',
+        exampleEnd: 'てしまった',
+        exampleEn: 'Unfortunately, I missed the last train.',
+      },
+      {
+        label: '〜ちゃった',
+        slot: 'Verb ending in て',
+        attach: '→ 〜ちゃった',
+        feel: 'This is the casual spoken version of 〜てしまった.',
+        exampleStem: '終電を逃し',
+        exampleEnd: 'ちゃった',
+        exampleEn: 'I went and missed the last train!',
+      },
+    ],
+    moments: [
+      {
+        tag: 'TELLING THE STORY',
+        prompt: 'Mika: What happened last night?',
+        stem: '終電を逃し',
+        end: 'てしまった',
+        caption: 'Report with regret',
+      },
+      {
+        tag: 'CASUAL CHAT',
+        prompt: 'Mika: Did you get home okay?',
+        stem: '終電を逃し',
+        end: 'ちゃった',
+        caption: 'Casual regret',
+      },
+    ],
+  }),
   'n3-u1': lesson('Five minutes late', 'Ken', 'ken', '間に合う · 遅刻する · ごまかす', [
     () =>
       pair(
@@ -412,7 +560,48 @@ export const LESSONS = {
           'うん、/うん/yes それがいい。/それがいい/that’s_best|Yeah, that’s best.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜で',
+        slot: 'Cause noun',
+        attach: '+ で',
+        feel: 'Gives the reason for being late in a neutral way.',
+        exampleStem: '寝坊',
+        exampleEnd: 'で',
+        exampleEn: 'I was late because I overslept.',
+        exampleAfter: '遅れた',
+      },
+      {
+        label: '〜のせいで',
+        slot: 'Cause noun',
+        attach: '+ のせいで',
+        feel: 'Places blame for a bad result on the cause you name.',
+        exampleStem: '寝坊',
+        exampleEnd: 'のせいで',
+        exampleEn: 'Oversleeping is why I was late.',
+        exampleAfter: '遅れた',
+      },
+    ],
+    moments: [
+      {
+        tag: 'QUICK UPDATE',
+        prompt: 'Ken: It’s nine already. What happened?',
+        stem: '寝坊',
+        end: 'で',
+        caption: 'Give the reason',
+        after: '遅れた',
+      },
+      {
+        tag: 'OWNING THE MISTAKE',
+        prompt: 'Ken: Why are you running late?',
+        stem: '寝坊',
+        end: 'のせいで',
+        caption: 'Blame the cause',
+        after: '遅れた',
+      },
+    ],
+  }),
   'n3-u2': lesson('Clearing up a misunderstanding', 'Mika', 'mika', 'わけじゃない · わけだ', [
     () =>
       pair(
@@ -471,7 +660,44 @@ export const LESSONS = {
           'そうなの。/そうなの/exactly 意外と/いがいと/surprisingly 高いよ。/たかいよ/it’s_expensive|Exactly. It’s surprisingly expensive.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜わけじゃない',
+        slot: 'Clause',
+        attach: '+ わけじゃない',
+        feel: 'Corrects an assumption about why you did something.',
+        exampleStem: 'お酒が嫌いな',
+        exampleEnd: 'わけじゃない',
+        exampleEn: 'It’s not that I dislike alcohol.',
+      },
+      {
+        label: '〜わけだ',
+        slot: 'Clause',
+        attach: '+ わけだ',
+        feel: 'Shows that the new information makes something click.',
+        exampleStem: '家賃が安い',
+        exampleEnd: 'わけだ',
+        exampleEn: 'No wonder the rent is low.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'MISUNDERSTANDING',
+        prompt: 'Mika: You turned us down because you dislike drinking?',
+        stem: 'お酒が嫌いな',
+        end: 'わけじゃない',
+        caption: 'Correct the assumption',
+      },
+      {
+        tag: 'IT CLICKS',
+        prompt: 'Mika: My place is far from the station.',
+        stem: '家賃が安い',
+        end: 'わけだ',
+        caption: 'That explains it',
+      },
+    ],
+  }),
   'n2-u1': lesson('A risky discount', 'Manager', 'boss', 'かねる · かねない', [
     () =>
       pair(
@@ -534,7 +760,44 @@ export const LESSONS = {
           '少し/すこし/a_little 安心しました。/あんしんしました/I’m_relieved|That’s a relief.',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜かねます',
+        slot: 'Verb stem',
+        attach: '+ かねます',
+        feel: 'Politely says you are unable to agree to something.',
+        exampleStem: '半額での契約は承諾し',
+        exampleEnd: 'かねます',
+        exampleEn: 'I’m afraid we can’t accept half price.',
+      },
+      {
+        label: '〜かねません',
+        slot: 'Verb stem',
+        attach: '+ かねません',
+        feel: 'Warns that a bad outcome could really happen.',
+        exampleStem: '信用を失い',
+        exampleEnd: 'かねません',
+        exampleEn: 'We risk losing trust.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'REFUSAL',
+        prompt: 'Manager: The client wants half price.',
+        stem: '半額での契約は承諾し',
+        end: 'かねます',
+        caption: 'Polite refusal',
+      },
+      {
+        tag: 'RISK',
+        prompt: 'Manager: What if we promise too much?',
+        stem: '信用を失い',
+        end: 'かねません',
+        caption: 'Warn about risk',
+      },
+    ],
+  }),
   'n2-u2': lesson('Back to the negotiating table', 'Manager', 'boss', '譲る · 妥協案を出す · 白紙に戻る', [
     () =>
       pair(
@@ -596,7 +859,44 @@ export const LESSONS = {
           'unimpressed',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜について妥協案を出す',
+        slot: 'Issue',
+        attach: '+ について妥協案を出す',
+        feel: 'Proposes a middle ground on the point under discussion.',
+        exampleStem: '支払い条件',
+        exampleEnd: 'について妥協案を出します',
+        exampleEn: 'I’ll propose a compromise on payment terms.',
+      },
+      {
+        label: '〜を白紙に戻す',
+        slot: 'Plan or terms',
+        attach: '+ を白紙に戻す',
+        feel: 'Scraps an existing plan or deal and starts that part over.',
+        exampleStem: '支払い条件',
+        exampleEnd: 'を白紙に戻します',
+        exampleEn: 'I’ll start over on the payment terms.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'MIDDLE GROUND',
+        prompt: 'Manager: Can we meet them halfway on payment?',
+        stem: '支払い条件',
+        end: 'について妥協案を出します',
+        caption: 'Offer a compromise',
+      },
+      {
+        tag: 'START OVER',
+        prompt: 'Manager: These terms won’t work. What now?',
+        stem: '支払い条件',
+        end: 'を白紙に戻します',
+        caption: 'Reset the terms',
+      },
+    ],
+  }),
   'n1-u1': lesson('A project in trouble', 'Editor', 'editor', 'を余儀なくされる · とは限らない', [
     () =>
       pair(
@@ -657,7 +957,44 @@ export const LESSONS = {
           '根拠も/こんきょも/the_basis_too 教えてください。/おしえてください/please_tell_me|What makes you think so?',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜を余儀なくされる',
+        slot: 'Action noun',
+        attach: '+ を余儀なくされる',
+        feel: 'Says circumstances forced the subject to take an action.',
+        exampleStem: '計画の凍結',
+        exampleEnd: 'を余儀なくされました',
+        exampleEn: 'The company was forced to freeze the project.',
+      },
+      {
+        label: '〜とは限らない',
+        slot: 'Plain clause',
+        attach: '+ とは限らない',
+        feel: 'Pushes back on a conclusion that seems certain.',
+        exampleStem: '中止になる',
+        exampleEnd: 'とは限りません',
+        exampleEn: 'It won’t necessarily be cancelled.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'FORCED DECISION',
+        prompt: 'Editor: What did the funding shortage force them to do?',
+        stem: '計画の凍結',
+        end: 'を余儀なくされました',
+        caption: 'Had no choice',
+      },
+      {
+        tag: 'UNCERTAIN OUTCOME',
+        prompt: 'Editor: Does putting safety first mean cancellation?',
+        stem: '中止になる',
+        end: 'とは限りません',
+        caption: 'Leave room for doubt',
+      },
+    ],
+  }),
   'n1-u2': lesson('Before the press conference', 'Editor', 'editor', '発覚する · ないとも限らない', [
     () =>
       pair(
@@ -721,7 +1058,44 @@ export const LESSONS = {
           'unimpressed',
         ],
       ),
-  ]),
+  ], {
+    forms: [
+      {
+        label: '〜が発覚する',
+        slot: 'Hidden issue',
+        attach: '+ が発覚する',
+        feel: 'Reports that misconduct or another hidden problem came to light.',
+        exampleStem: '不祥事',
+        exampleEnd: 'が発覚しました',
+        exampleEn: 'Misconduct has come to light.',
+      },
+      {
+        label: '〜ないとも限らない',
+        slot: 'Verb in ない-form',
+        attach: '+ とも限らない',
+        feel: 'Says you cannot rule out the outcome named by the verb.',
+        exampleStem: '辞任し',
+        exampleEnd: 'ないとも限りません',
+        exampleEn: 'We can’t rule out a resignation.',
+      },
+    ],
+    moments: [
+      {
+        tag: 'CONFIRMED',
+        prompt: 'Editor: What came to light?',
+        stem: '不祥事',
+        end: 'が発覚しました',
+        caption: 'Report the discovery',
+      },
+      {
+        tag: 'STILL POSSIBLE',
+        prompt: 'Editor: Could the president resign?',
+        stem: '辞任し',
+        end: 'ないとも限りません',
+        caption: 'Keep the possibility open',
+      },
+    ],
+  }),
 };
 function pair(incoming, goal, a, b, left, right) {
   const options = [left, right];

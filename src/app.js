@@ -40,6 +40,9 @@ if (JSON.stringify(stored) !== JSON.stringify(progress)) save();
 const fresh = () => ({ history: [], done: false });
 let unit, lesson, s, timer;
 let query = '';
+let featuredId;
+let warmup;
+const warmupSteps = ['How it works', 'When to use which', 'Words'];
 const hiragana = (text) =>
   text.normalize('NFKC').replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 const normalize = (text) =>
@@ -143,14 +146,15 @@ function directory() {
     tab.setAttribute('aria-pressed', String(active));
   });
   const list = catalog.filter(({ u, index }) => q ? index.includes(q) : u.level === progress.level);
-  const pick = list.find(({ u }) => !done(u.id)) ?? list[0];
+  const pick = list.find(({ u }) => u.id === featuredId) ?? list[Math.floor(Math.random() * list.length)];
   let hero = '';
   if (!q && pick) {
     const { u, l } = pick;
+    featuredId = u.id;
     const opening = l.turns[0]([]).incoming;
     hero = `<section class="pd-upnext-hero"><div><h2 class="pd-upnext-title">${esc(l.title)}</h2>
       <p class="pd-upnext-desc">Chat with ${esc(l.who)}.<br><strong lang="ja">${esc(l.focus)}</strong></p>
-      ${link('chat/' + u.id, 'Play →', 'pd-upnext-cta')}
+      ${link('warmup/' + u.id, 'Play →', 'pd-upnext-cta')}
       </div><div class="preview"><div class="pd-lcd-hud-text">${esc(l.who)} · JLPT ${u.level}</div>
       <div class="pd-msg-row"><div class="pd-portrait-box">${renderPortraitSvg(l.character, 'happy')}</div><div class="pd-bubble" lang="ja">${esc(opening.jp)}</div></div></div></section>`;
   }
@@ -163,7 +167,7 @@ function directory() {
     <p class="patterns" lang="ja">${esc(l.focus)}</p>
     <p lang="ja">${vocab.map((x) => esc(x.jp)).join(' · ')}</p>
     ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
-    <div class="actions">${link('chat/' + u.id, 'Play →', 'dark')}</div></article>`;
+    <div class="actions">${link('warmup/' + u.id, 'Play →', 'dark')}</div></article>`;
   });
   app.querySelector('#results').innerHTML = `<div class="pd-unit-list">${cards.join('') || '<p>No matches. Try a different word.</p>'}</div>`;
 }
@@ -176,16 +180,86 @@ function tone(k) {
 let tokens = [],
   menu = false;
 function header(title, sub) {
+  const action = warmup
+    ? link('chat/' + unit.id, 'Skip', 'warmup-skip')
+    : btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"');
   return `<header class="thread-head"><div>
    <a class="thread-back" href="#" aria-label="Back to all conversations">←</a>
    <div class="thread-name"><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>
-   ${btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"')}
+   ${action}
    ${menu ? `<aside class="thread-menu">
      ${btn('translations', progress.hideEnglish ? 'Show translations' : 'Hide translations')}
      ${soundButton()}
      <details><summary>Topic words</summary>${unit.teachVocab.vocabItems.map((x) => `<p><b lang="ja">${esc(x.chunk)}</b> <span lang="ja">${esc(x.reading)}</span><br>${esc(x.gloss)}</p>`).join('')}</details>
    </aside>` : ''}
  </div></header>`;
+}
+
+function warmupFormula() {
+  const { forms } = lesson.warmup;
+  const form = forms[warmup.form];
+  return `<div class="warmup-forms" role="group" aria-label="Grammar points">
+    ${forms.map(({ label }, i) => btn('warmup-form', esc(label), 'warmup-form', i, `lang="ja" ${pressed(i === warmup.form)}`)).join('')}
+    </div>
+    <div class="warmup-panel warmup-rule">
+      <p class="warmup-formula"><span class="warmup-slot">${esc(form.slot)}</span> <span lang="ja">${esc(form.attach)}</span></p>
+      <p>${esc(form.feel)}</p>
+      <p class="warmup-example"><span lang="ja">${esc(form.exampleStem)}<mark>${esc(form.exampleEnd)}</mark>${esc(form.exampleAfter)}</span>
+      <span>${esc(form.exampleEn)}</span></p>
+    </div>`;
+}
+
+function warmupMoments() {
+  return `<div class="warmup-moments">
+    ${lesson.warmup.moments.map(({ tag, prompt, stem, end, after, caption }) => `
+      <div class="warmup-panel warmup-moment">
+        <span class="warmup-tag">${esc(tag)}</span>
+        <div class="warmup-prompt">${esc(prompt)}</div>
+        <div class="warmup-response">
+          <div lang="ja">${esc(stem)}<strong>${esc(end)}</strong>${esc(after)}</div>
+          <small>${esc(caption)}</small>
+        </div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function warmupWords() {
+  const words = unit.teachVocab.vocabItems.map(({ chunk, reading, gloss }, i) => {
+    const open = warmup.words.has(i);
+    const shortGloss = gloss.split(' (')[0].split(' / ')[0];
+    return btn('warmup-word',
+      `<span class="warmup-word-jp" lang="ja">${esc(chunk)}</span>
+       <span class="warmup-gloss" ${open ? '' : 'hidden'}><span lang="ja">${esc(reading)}</span> · ${esc(shortGloss)}</span>`,
+      'warmup-word', i, `aria-expanded="${open}"`);
+  });
+  return `<div class="warmup-words">${words.join('')}</div>
+    <p class="warmup-hint">Tap a word for its reading</p>`;
+}
+
+function renderWarmup() {
+  const { step } = warmup;
+  const dots = warmupSteps.map((_, i) => i === step ? '●' : '○').join(' ');
+  const cards = [warmupFormula, warmupMoments, warmupWords];
+  return header(lesson.title, `Step ${step + 1} of 3 · ${warmupSteps[step]}`) +
+    `<main class="warmup">
+      <section class="warmup-lcd" aria-label="${warmupSteps[step]}">
+        <div class="warmup-dots" role="img" aria-label="Step ${step + 1} of 3">${dots}</div>
+        ${cards[step]()}
+      </section>
+      ${btn('warmup-next', step === warmupSteps.length - 1 ? 'Start chat →' : 'Next →', 'dark warmup-next')}
+    </main>`;
+}
+
+function moveWarmup(delta) {
+  const next = warmup.step + delta;
+  if (next < 0) {
+    location.hash = '#';
+  } else if (next >= warmupSteps.length) {
+    location.hash = '#chat/' + unit.id;
+  } else {
+    warmup.step = next;
+    render(0, true);
+  }
 }
 let wordPopup = null;
 let dismissTimer;
@@ -530,7 +604,7 @@ function render(n = 0, preserve = false) {
   const before = app.querySelector('.conversation')?.scrollTop || 0;
   const focus = document.activeElement;
   tokens = [];
-  app.innerHTML = !unit ? home() : learnChat();
+  app.innerHTML = !unit ? home() : warmup ? renderWarmup() : learnChat();
   if (!unit) directory();
   const box = app.querySelector('.conversation');
   animate(n);
@@ -546,16 +620,22 @@ function render(n = 0, preserve = false) {
 function route() {
   const [path, id] = location.hash.slice(1).split('/');
   clearExtras();
-  unit = path === 'chat' ? UNITS.find((u) => u.id === id) : null;
-  if (unit) {
+  unit = ['chat', 'warmup'].includes(path) ? UNITS.find((u) => u.id === id) : null;
+  warmup = unit && path === 'warmup' ? { step: 0, form: 0, words: new Set() } : null;
+  s = null;
+  if (!unit) {
+    featuredId = undefined;
+  } else {
     lesson = LESSONS[id];
-    s = fresh();
-    if (progress.level !== unit.level) {
-      progress.level = unit.level;
-      save();
+    if (!warmup) {
+      s = fresh();
+      if (progress.level !== unit.level) {
+        progress.level = unit.level;
+        save();
+      }
     }
   }
-  render(unit ? 1 : 0);
+  render(s ? 1 : 0);
   window.scrollTo(0, 0);
 }
 app.addEventListener('input', (e) => {
@@ -564,7 +644,24 @@ app.addEventListener('input', (e) => {
     directory();
   }
 });
-app.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', (e) => {
+  if (warmup) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      location.hash = '#';
+    } else if (
+      e.key === 'ArrowLeft' || e.key === 'ArrowRight' ||
+      (e.key === 'Enter' && !e.target?.closest('button, a'))
+    ) {
+      e.preventDefault();
+      if (!e.repeat) {
+        tone('tap');
+        moveWarmup(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    }
+    return;
+  }
   if (e.key !== 'Escape') return;
   if (wordPopup) {
     const { anchor, panel } = wordPopup;
@@ -614,6 +711,19 @@ app.addEventListener('click', (e) => {
     return;
   }
   tone('tap');
+  if (warmup) {
+    if (act === 'warmup-next') {
+      moveWarmup(1);
+    } else if (act === 'warmup-form' && lesson.warmup.forms[k]) {
+      warmup.form = k;
+      render(0, true);
+    } else if (act === 'warmup-word' && unit.teachVocab.vocabItems[k]) {
+      if (warmup.words.has(k)) warmup.words.delete(k);
+      else warmup.words.add(k);
+      render(0, true);
+    }
+    return;
+  }
   switch (act) {
     case 'level':
       progress.level = v;

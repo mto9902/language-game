@@ -1,8 +1,10 @@
 # Kotoba
 
-[Open Kotoba](https://kotoba-blush.vercel.app/) or [start at Mika’s café](https://kotoba-blush.vercel.app/#chat/n5-u1).
+[Open Kotoba](https://kotoba-blush.vercel.app/) or [warm up for Mika’s café](https://kotoba-blush.vercel.app/#warmup/n5-u1).
 
-Kotoba teaches Japanese vocabulary and grammar through ten branching conversations across JLPT N5–N1. Choose a level on Home or search across all levels by kanji, kana, romaji, English or grammar. Select **Play →** to open a conversation.
+Kotoba teaches Japanese vocabulary and grammar through ten branching conversations across JLPT N5–N1. Choose a level on Home to see a random featured conversation, or choose a specific topic from the list. Search spans all levels and accepts kanji, kana, romaji, English and grammar.
+
+**Play →** opens a fresh three-card warmup with a grammar comparison, two mini-dialogues and six topic words. Use **Next →** to advance and **Start chat →** to begin the conversation, or select **Skip** at any point. Arrow keys move between cards, Enter advances from the page or activates the focused control, and Escape returns home.
 
 Hover over a Japanese phrase to see its reading and meaning. On touchscreens, tap the Japanese to look it up and tap the rest of the reply to send it. Select a sent bubble and choose **Change reply** to rewind within the current chat. Sound controls the optional UI and typing tones.
 
@@ -12,4 +14,4 @@ Every chat starts at turn one when opened or reloaded. The browser saves your se
 
 Run `python3 -m http.server 4173` from the project root to serve the native JavaScript modules. Guided dialogue lives in `src/lessons.js`, and the level and topic data live in `src/curriculum.js`.
 
-Run `python3 build_standalone.py` to rebuild the offline `Kotoba.html`, then run `node tests/conversations.mjs` with Node 20.19 or newer. The tests traverse every authored dialogue branch and exercise Home, search, completion, replay, and word lookup in the bundled app.
+Run `python3 build_standalone.py` to rebuild the offline `Kotoba.html`, then run `node tests/conversations.mjs` with Node 20.19 or newer. The tests traverse every authored dialogue branch and exercise Home, search, warmups, completion, replay, and word lookup in the bundled app.

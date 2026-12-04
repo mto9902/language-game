@@ -9,7 +9,12 @@ let paths = 0,
 for (const u of UNITS) {
   const l = LESSONS[u.id];
   assert.ok(l, u.id);
+  const { forms, moments } = l.warmup;
+  assert.equal(forms.length, 2, u.id);
+  assert.equal(moments.length, 2, u.id);
+  assert.equal(u.teachVocab.vocabItems.length, 6, u.id);
   turns += l.turns.length;
+  const replies = new Set();
   function walk(h) {
     if (h.length === l.turns.length) {
       paths++;
@@ -20,6 +25,7 @@ for (const u of UNITS) {
     for (let w = 0; w < t.words.length; w++)
       for (let f = 0; f < t.forms.length; f++) {
         const e = exchange(t, w, f);
+        replies.add(e.player.jp);
         assert.ok(e.why && t.forms[f].note);
         for (const msg of [t.incoming, e.player, e.reaction]) {
           assert.ok(msg.jp && msg.en && !msg.en.includes('@'), msg.jp);
@@ -32,6 +38,14 @@ for (const u of UNITS) {
       }
   }
   walk([]);
+  for (const f of forms) {
+    assert.ok(f.label && f.slot && f.attach && f.feel && f.exampleEn);
+    assert.ok(replies.has(f.exampleStem + f.exampleEnd + (f.exampleAfter ?? '')), `${u.id} formula`);
+  }
+  for (const m of moments) {
+    assert.ok(m.tag && m.prompt && m.caption);
+    assert.ok(replies.has(m.stem + m.end + (m.after ?? '')), `${u.id} mini-dialogue`);
+  }
 }
 console.log(UNITS.length, 'topics,', turns, 'turns,', paths, 'complete paths');
 
@@ -48,12 +62,14 @@ const root = {
 };
 nodes['#featured'] = {};
 nodes['#results'] = {};
+let random = 0;
 const context = {
   document: { getElementById: () => root },
   window: { addEventListener: (k, f) => (handlers[k] = f), scrollTo() {} },
   location: { hash: '' },
   localStorage: { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) },
   matchMedia: () => ({ matches: true }),
+  Math: Object.assign(Object.create(Math), { random: () => random }),
   clearTimeout,
 };
 const start = () => vm.runInNewContext(script, context);
@@ -75,6 +91,13 @@ const featured = () => nodes['#featured'].innerHTML;
 const results = () => nodes['#results'].innerHTML;
 function search(value) {
   handlers.input({ target: { id: 'search', value } });
+}
+function press(key) {
+  let handled = false;
+  const before = context.location.hash;
+  handlers.keydown({ key, preventDefault: () => { handled = true; } });
+  assert.ok(handled, key);
+  if (before !== context.location.hash) handlers.hashchange();
 }
 function assertFirstTurn(id, withEnglish = true) {
   const opening = LESSONS[id].turns[0]([]).incoming;
@@ -99,12 +122,22 @@ assert.equal((root.innerHTML.match(/type="search"/g) || []).length, 1);
 assert.equal((featured().match(/Play →/g) || []).length, 1);
 assert.equal((featured().match(/<a /g) || []).length, 1);
 assert.match(featured(), /Mika/);
+assert.match(featured(), /#warmup\/n5-u1/);
+random = 0.99;
+go('');
+assert.match(featured(), /#warmup\/n5-u2/);
+assert.match(featured(), /At the checkout/);
+click('level', 'N3');
+assert.match(featured(), /#warmup\/n3-u2/);
+random = 0;
+click('level', 'N5');
 const cards = results().match(/<article[\s\S]*?<\/article>/g);
 assert.equal(cards.length, UNITS.filter((u) => u.level === 'N5').length);
 cards.forEach((card, i) => {
   const u = UNITS.filter((u) => u.level === 'N5')[i];
   assert.equal((card.match(/Play →/g) || []).length, 1);
   assert.equal((card.match(/<a /g) || []).length, 1);
+  assert.ok(card.includes(`href="#warmup/${u.id}"`));
   assert.ok(card.includes(LESSONS[u.id].focus));
   assert.ok(card.includes(u.teachVocab.vocabItems.map((x) => x.chunk).join(' · ')));
   assert.doesNotMatch(card, /class="gloss"|<details>/);
@@ -112,14 +145,64 @@ cards.forEach((card, i) => {
 for (const value of ['妥協案', 'だきょうあん', 'ダキョウアン', 'dakyouan', 'dakyōan', 'compromise plan']) {
   search(value);
   assert.equal(featured(), '');
-  assert.match(results(), /#chat\/n2-u2/);
+  assert.match(results(), /#warmup\/n2-u2/);
   assert.match(results(), /class="gloss"/);
 }
 search('を余儀なくされる');
-assert.match(results(), /#chat\/n1-u1/);
+assert.match(results(), /#warmup\/n1-u1/);
 search('');
 assert.doesNotMatch(results(), /class="gloss"/);
 console.log('Home actions, topic cards, and cross-level search passed.');
+
+for (const u of UNITS) {
+  const before = storage.get(storageKey);
+  go('warmup/' + u.id);
+  assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
+  assert.match(root.innerHTML, /● ○ ○/);
+  const skip = root.innerHTML.match(/class="warmup-skip" href="#([^"]+)">Skip/)[1];
+  assert.equal(skip, 'chat/' + u.id);
+  const [first, second] = LESSONS[u.id].warmup.forms;
+  assert.ok(root.innerHTML.includes(`<mark>${first.exampleEnd}</mark>`));
+  click('warmup-form', 1);
+  assert.ok(root.innerHTML.includes(`<mark>${second.exampleEnd}</mark>`));
+
+  click('warmup-next');
+  assert.match(root.innerHTML, /Step 2 of 3 · When to use which/);
+  assert.match(root.innerHTML, /○ ● ○/);
+  assert.equal((root.innerHTML.match(/class="warmup-panel warmup-moment"/g) || []).length, 2);
+  press('ArrowLeft');
+  assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
+  press('ArrowRight');
+  press('Enter');
+  assert.match(root.innerHTML, /Step 3 of 3 · Words/);
+  assert.match(root.innerHTML, /○ ○ ●/);
+  assert.match(root.innerHTML, /Start chat →/);
+  assert.equal((root.innerHTML.match(/data-act="warmup-word"/g) || []).length, 6);
+  assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 0);
+  click('warmup-word', 1);
+  assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 1);
+  click('warmup-word', 1);
+  assert.equal((root.innerHTML.match(/aria-expanded="true"/g) || []).length, 0);
+  assert.equal(storage.get(storageKey), before);
+
+  click('warmup-next');
+  assert.equal(context.location.hash, '#' + skip);
+  handlers.hashchange();
+  assertFirstTurn(u.id);
+  go('warmup/' + u.id);
+  assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
+  click('warmup-next');
+  start();
+  assert.match(root.innerHTML, /Step 1 of 3 · How it works/);
+  go(skip);
+  assertFirstTurn(u.id);
+  go('warmup/' + u.id);
+  press('Escape');
+  assert.equal(context.location.hash, '#');
+}
+go('warmup/unknown');
+assert.match(root.innerHTML, /Find a conversation/);
+console.log('All ten warmups, grammar and word toggles, keyboard controls, Skip, and fresh starts passed.');
 
 storage.set(storageKey, JSON.stringify({
   level: 'N5', muted: true, hideEnglish: true, last: 'n5-u2',
@@ -177,9 +260,8 @@ for (const [i, u] of UNITS.entries()) {
   assert.ok(root.innerHTML.includes(next ? `href="#chat/${next.id}">Next conversation →` : 'href="#">All conversations →'));
   assert.ok(saved().completed.includes(u.id));
   go('');
-  const card = results().match(/<article[\s\S]*?<\/article>/g).find((entry) => entry.includes(`#chat/${u.id}"`));
+  const card = results().match(/<article[\s\S]*?<\/article>/g).find((entry) => entry.includes(`#warmup/${u.id}"`));
   assert.match(card, /aria-label="Completed">✓/);
-  if (next?.level === u.level) assert.match(featured(), new RegExp('#chat/' + next.id));
   go('chat/' + u.id);
   assertFirstTurn(u.id);
 }
@@ -187,7 +269,9 @@ for (const hideEnglish of [false, true]) {
   if (saved().hideEnglish !== hideEnglish) click('translations');
   complete(UNITS.at(-1).id);
   const beforeReplay = storage.get(storageKey);
+  const chatHash = context.location.hash;
   click('replay');
+  assert.equal(context.location.hash, chatHash);
   assert.equal(storage.get(storageKey), beforeReplay);
   assertFirstTurn(UNITS.at(-1).id, !hideEnglish);
 }
