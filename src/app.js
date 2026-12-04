@@ -143,7 +143,14 @@ const menuChapters = Object.fromEntries(levels.map((level) => [
   })),
 ]));
 const playableInLevelOrder = levels.flatMap((level) => catalog.filter(({ u }) => u.level === level));
-const stampColumns = { N5: 8, N4: 12, N3: 11, N2: 12, N1: 10 };
+const stampColumns = { N5: 8, N4: 12, N3: 11, N2: 12, N1: 12 };
+const levelThemes = {
+  N5: 'Everyday basics',
+  N4: 'Daily life & favors',
+  N3: 'Work & storytelling',
+  N2: 'Formal Japanese',
+  N1: 'Advanced Japanese',
+};
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
@@ -168,18 +175,20 @@ function progressHero() {
     ),
   ]);
   const totalInLevel = entries.length + plannedNames.length;
+  const columns = stampColumns[level];
+  const rows = Math.ceil(totalInLevel / columns);
   const marks = [
     ...entries.map(({ u, l }) => `<span class="stamp-dot${done(u.id) ? ' is-finished' : ''}" title="${esc(l.title)}"></span>`),
     ...plannedNames.map((name) => `<span class="stamp-dot" title="${esc(name)}"></span>`),
   ].join('');
   return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
     <div class="progress-copy">
-      <p class="progress-kicker">Your progress</p>
+      <p class="progress-kicker">JLPT ${level} · ${levelThemes[level]}</p>
       <h2 id="home-progress" class="pd-upnext-title">${finishedInLevel} of ${totalInLevel} finished</h2>
       <p class="pd-upnext-desc">${nextPlayable ? 'Next up' : 'Replay'}: ${esc(pick.l.title)} (${pick.u.level})</p>
       ${link('warmup/' + pick.u.id, nextPlayable ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
     </div>
-    <div class="progress-stamps" style="--stamp-columns: ${stampColumns[level]}">
+    <div class="progress-stamps" style="--stamp-columns: ${columns}; --stamp-rows: ${rows}">
       <div class="stamp-header"><span>${level} STAMPS</span><span>${finishedInLevel} / ${totalInLevel}</span></div>
       <div class="stamp-marks" role="img"
         aria-label="${finishedInLevel} finished, ${entries.length} playable, ${totalInLevel} total">${marks}</div>
