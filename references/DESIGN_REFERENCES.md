@@ -42,3 +42,12 @@ The Learn and Practice directory keeps the blue split feature, yellow action and
 The conversation uses the yellow header from [Playdate game detail](https://play.date/games/chess-500/) and the existing Kotoba dotted LCD, black speech bubbles and pixel portraits. A single conversation column holds incoming messages, suggested replies and optional explanations. Suggested replies use the shape of the outgoing speech bubble and the yellow hover state. The words or endings being compared are bold. At 720px and below the conversation fills the viewport. The existing Roobert fallback stack remains in use.
 
 Dialogue uses short synthesized square-wave typing sounds, with a mute control and reduced-motion support. No voice assets are loaded.
+
+## Retention, multi-scenario follow-ups & N5–N2 scaling
+
+Each topic has **3–5+ distinct everyday scenarios** (guided main chat, context-transfer follow-ups with reply English hidden, and immersion recall follow-up(s) with all translations hidden by default) driven invisibly behind the existing single-action Playdate UI:
+- **Zero extra chrome**: Home keeps only the blue Hero (`Play next →`), 1 `Play →` button per topic card, and opens only the active unfinished chapter by default; Chat keeps 2 clean 1-tap reply bubbles and 1 primary end-of-chat button (`Next conversation →`) + `Replay`.
+- **3-stage stamp grid**: `.stamp-dot` stays pure 1-bit `#141310` ink (`○` unplayed, `◐` `.is-started` introduced, `●` `.is-finished` + `済` stamp when every scenario in the topic is completed).
+- **Interleaved scheduler**: `nextScheduled()` alternates between introducing new topics (always via Warmup) and surfacing unseen follow-ups from earlier topics without grammar title spoilers, following exact ROADMAP `n+1` chapter order.
+- **Disabled N1 level tab**: `.pd-level-tab:disabled` uses plain native disabled opacity (`0.38`) and `cursor: not-allowed` with zero extra lock icons or status pills; direct N1 hashes, search results, and cross-level spillover are blocked while N5–N2 are populated.
+- **Vocabulary ledger provenance**: Offline canonical JLPT N5–N2 lists in `references/jlpt/` are sourced from `jamsinclair/open-anki-jlpt-decks` (CC BY-SA 4.0) for `scripts/audit_vocab.mjs`.

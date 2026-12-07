@@ -1,10 +1,14 @@
 import { UNITS, ROADMAP } from './curriculum.js';
-import { LESSONS, exchange, ROMAJI } from './lessons.js';
+import { LESSONS, exchange, ROMAJI, getRomaji } from './lessons.js';
 import { renderPortraitSvg } from './graphics.js';
 import { playClickTone } from './audio.js';
 
 const app = document.getElementById('app');
 const levels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const lockedLevels = new Set(['N1']);
+const activeLevels = levels.filter((l) => !lockedLevels.has(l));
+const isLockedLevel = (lvl) => lockedLevels.has(lvl);
+const activeUnits = UNITS.filter((u) => !isLockedLevel(u.level));
 const esc = (s) =>
   String(s ?? '')
     .replaceAll('&', '&amp;')
@@ -23,12 +27,41 @@ const savedLevel = stored.level ?? read('kotoba_roadmap_v2').selectedLevel;
 const legacyCompleted = Object.entries(stored.sessions ?? {})
   .filter(([id, session]) => LESSONS[id] && (session?.completed || session?.done))
   .map(([id]) => id);
+const rawScenarios = stored.scenarios && typeof stored.scenarios === 'object' ? stored.scenarios : {};
+const initialScenarios = {};
+for (const u of UNITS) {
+  const count = LESSONS[u.id]?.scenarios.length ?? 1;
+  const list = Array.isArray(rawScenarios[u.id])
+    ? [...new Set(rawScenarios[u.id].filter((n) => Number.isInteger(n) && n >= 0 && n < count))].sort((a, b) => a - b)
+    : [];
+  if (list.length) initialScenarios[u.id] = list;
+}
+const seedCompleted = [...new Set([...(Array.isArray(stored.completed) ? stored.completed : []), ...legacyCompleted])]
+  .filter((id) => typeof id === 'string' && UNITS.some((u) => u.id === id));
+for (const id of seedCompleted) {
+  if (!initialScenarios[id]?.length) {
+    initialScenarios[id] = LESSONS[id].scenarios.map((_, i) => i);
+  }
+}
+const initialCompleted = [
+  ...new Set([
+    ...seedCompleted.filter((id) => (initialScenarios[id]?.length ?? 0) >= LESSONS[id].scenarios.length),
+    ...UNITS.map((u) => u.id).filter((id) => (initialScenarios[id]?.length ?? 0) >= LESSONS[id].scenarios.length),
+  ]),
+];
+const initialOrder = (Array.isArray(stored.order) ? stored.order : []).filter(
+  (id) => typeof id === 'string' && initialScenarios[id]?.length,
+);
+for (const id of Object.keys(initialScenarios)) {
+  if (!initialOrder.includes(id)) initialOrder.push(id);
+}
 const progress = {
-  level: levels.includes(savedLevel) ? savedLevel : 'N5',
+  level: activeLevels.includes(savedLevel) ? savedLevel : 'N5',
   muted: stored.muted === true,
   hideEnglish: stored.hideEnglish === true,
-  completed: [...new Set([...(Array.isArray(stored.completed) ? stored.completed : []), ...legacyCompleted])]
-    .filter((id) => typeof id === 'string' && UNITS.some((u) => u.id === id)),
+  completed: initialCompleted,
+  scenarios: initialScenarios,
+  order: initialOrder,
 };
 function save() {
   try {
@@ -37,11 +70,15 @@ function save() {
 }
 if (JSON.stringify(stored) !== JSON.stringify(progress)) save();
 
-const fresh = () => ({ history: [], done: false });
-let unit, lesson, s, timer;
+let unit, lesson, activeScenario, scenarioIdx = 0, s, timer;
 let query = '';
 let warmup;
 const warmupSteps = ['How it works', 'When to use which', 'Words'];
+const fresh = (mode = 'guided') => ({
+  history: [],
+  done: false,
+  hideEnglish: mode === 'recall' ? true : progress.hideEnglish,
+});
 const hiragana = (text) =>
   text.normalize('NFKC').replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 const normalize = (text) =>
@@ -89,9 +126,16 @@ const btn = (action, label, cls = 'link', value = '', extra = '') =>
   `<button class="${cls}" data-act="${action}" data-v="${esc(value)}" ${extra}>${label}</button>`;
 const link = (path, label, cls = 'link') => `<a class="${cls}" href="#${path}">${label}</a>`;
 const pressed = (b) => `aria-pressed="${!!b}"`;
-const getTurn = (i) => lesson.turns[i](s.history.slice(0, i));
+const chatHash = (id, idx = 0) => (idx > 0 ? `chat/${id}/${idx}` : `chat/${id}`);
+const getTurn = (i) => activeScenario.turns[i](s.history.slice(0, i));
 const current = () => getTurn(s.history.length);
+const clearedScenarios = (id) => progress.scenarios[id] ?? [];
+const hasScenario = (id, idx) => clearedScenarios(id).includes(idx);
 const done = (id) => progress.completed.includes(id);
+const started = (id) => clearedScenarios(id).length > 0 && !done(id);
+const nextUnplayedScenario = (id) =>
+  LESSONS[id].scenarios.findIndex((_, idx) => !hasScenario(id, idx));
+const hideEnglishNow = () => (s ? s.hideEnglish : progress.hideEnglish);
 const termIndex = (term) => {
   const reading = romanize(term.reading);
   return [term.jp, term.reading, term.en, ROMAJI[term.reading] || '', reading, shortVowels(reading)]
@@ -99,36 +143,58 @@ const termIndex = (term) => {
     .join('\n');
 };
 
-// Index every authored branch, alongside the six topic words on each card.
-const catalog = UNITS.map((u) => {
+function recordScenarioComplete(id, idx) {
+  const list = [...new Set([...clearedScenarios(id), idx])].sort((a, b) => a - b);
+  progress.scenarios[id] = list;
+  progress.order = [...progress.order.filter((item) => item !== id), id];
+  if (list.length >= LESSONS[id].scenarios.length && !done(id)) {
+    progress.completed.push(id);
+  }
+  save();
+}
+
+// Index every authored scenario branch, alongside the six topic words on each card.
+const catalog = activeUnits.map((u) => {
   const l = LESSONS[u.id];
   const vocab = u.teachVocab.vocabItems.map((x) => ({ jp: x.chunk, reading: x.reading, en: x.gloss }));
   const terms = new Map(vocab.map((term) => [term.jp, term]));
   const add = (term) => {
     if (!terms.has(term.jp)) terms.set(term.jp, term);
   };
-  function walk(history) {
-    const make = l.turns[history.length];
-    if (!make) return;
-    const t = make(history);
-    [...t.words, ...t.forms, ...t.incoming.tokens].forEach(add);
-    t.words.forEach((_, w) =>
-      t.forms.forEach((_, f) => {
-        exchange(t, w, f).reaction.tokens.forEach(add);
-        walk([...history, { w, f }]);
-      }),
-    );
+  for (const sc of l.scenarios) {
+    function walk(history) {
+      const make = sc.turns[history.length];
+      if (!make) return;
+      const t = make(history);
+      [...t.words, ...t.forms, ...t.incoming.tokens].forEach(add);
+      t.words.forEach((_, w) =>
+        t.forms.forEach((_, f) => {
+          exchange(t, w, f).reaction.tokens.forEach(add);
+          walk([...history, { w, f }]);
+        }),
+      );
+    }
+    walk([]);
   }
-  walk([]);
   const indexed = [...terms.values()].map((term) => ({ term, index: termIndex(term) }));
   const chapter = ROADMAP[u.level].chapters.find(({ lessons }) => lessons.some(({ chat }) => chat === u.id));
-  const index = [u.level, u.title, u.summary, l.title, l.who, l.focus, u.grammarRowDetail, chapter?.title ?? '']
+  const index = [
+    u.level,
+    u.title,
+    u.summary,
+    l.title,
+    l.who,
+    l.focus,
+    u.grammarRowDetail,
+    chapter?.title ?? '',
+    ...l.scenarios.flatMap((sc) => [sc.title, sc.who, sc.setting]),
+  ]
     .map(normalize)
     .concat(indexed.map((t) => t.index))
     .join('\n');
   return { u, l, vocab, indexed, index };
 });
-const menuChapters = Object.fromEntries(levels.map((level) => [
+const menuChapters = Object.fromEntries(activeLevels.map((level) => [
   level, ROADMAP[level].chapters.map(({ title, target, lessons }) => ({
     title,
     target,
@@ -142,25 +208,121 @@ const menuChapters = Object.fromEntries(levels.map((level) => [
     }),
   })),
 ]));
-const playableInLevelOrder = levels.flatMap((level) => catalog.filter(({ u }) => u.level === level));
+const playableInLevelOrder = activeLevels.flatMap((level) =>
+  menuChapters[level].flatMap(({ cards }) => cards.filter((entry) => entry.u)),
+);
 const stampColumns = { N5: 8, N4: 12, N3: 11, N2: 12, N1: 12 };
+
+// Follow-up scenarios ready for blind retrieval, oldest-practiced topic first.
+function waitingFollowups(level = null) {
+  const pool = level
+    ? playableInLevelOrder.filter(({ u }) => u.level === level)
+    : playableInLevelOrder;
+  return pool
+    .filter(({ u }) => hasScenario(u.id, 0) && !done(u.id))
+    .map((entry) => {
+      const idx = entry.l.scenarios.findIndex((_, i) => i > 0 && !hasScenario(entry.u.id, i));
+      if (idx < 0) return null;
+      const orderPos = progress.order.indexOf(entry.u.id);
+      return {
+        ...entry,
+        scenarioIdx: idx,
+        scenario: entry.l.scenarios[idx],
+        orderPos: orderPos === -1 ? Number.MAX_SAFE_INTEGER : orderPos,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.orderPos - b.orderPos);
+}
+
+// One retention scheduler drives both the Hero button and the End-of-Chat primary button:
+// 1) Interleave an earlier topic's unseen follow-up once another topic has been played since.
+// 2) Otherwise introduce the next unstarted topic via its Warmup.
+// 3) Otherwise clear remaining follow-ups in this level.
+// 4) Optionally spill into the next level when advancing from the end of a chat.
+function nextScheduled(level, { allowCrossLevel = false } = {}) {
+  const mostRecent = progress.order.at(-1);
+  const pickInLevel = (lvl) => {
+    const entries = playableInLevelOrder.filter(({ u }) => u.level === lvl);
+    const followups = waitingFollowups(lvl);
+    const nextFresh = entries.find(({ u }) => !hasScenario(u.id, 0));
+    const interleaved = followups.find((f) => f.u.id !== mostRecent);
+    if (interleaved) {
+      return {
+        kind: 'followup',
+        u: interleaved.u,
+        title: interleaved.scenario.title,
+        href: chatHash(interleaved.u.id, interleaved.scenarioIdx),
+      };
+    }
+    if (nextFresh) {
+      return {
+        kind: 'warmup',
+        u: nextFresh.u,
+        title: nextFresh.l.title,
+        href: 'warmup/' + nextFresh.u.id,
+      };
+    }
+    if (followups.length) {
+      const first = followups[0];
+      return {
+        kind: 'followup',
+        u: first.u,
+        title: first.scenario.title,
+        href: chatHash(first.u.id, first.scenarioIdx),
+      };
+    }
+    return null;
+  };
+
+  const inLevel = pickInLevel(level);
+  if (inLevel) return inLevel;
+  if (allowCrossLevel) {
+    const startIdx = Math.max(0, activeLevels.indexOf(level));
+    for (let i = startIdx + 1; i < activeLevels.length; i++) {
+      const next = pickInLevel(activeLevels[i]);
+      if (next) return next;
+    }
+  }
+  return null;
+}
+
 function home() {
   return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
     ${soundButton()}</div></nav>
     <main class="pd-roadmap-shell">
-    <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => btn('level', l, 'pd-level-tab ' + (l === progress.level && !query ? 'is-here' : ''), l, pressed(l === progress.level && !query))).join('')}</div>
+    <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => {
+      const locked = isLockedLevel(l);
+      const active = !locked && l === progress.level && !query;
+      return btn(
+        'level',
+        l,
+        'pd-level-tab ' + (active ? 'is-here' : ''),
+        l,
+        locked ? 'disabled aria-disabled="true" title="N1 is locked for now"' : pressed(active),
+      );
+    }).join('')}</div>
     <div id="featured"></div>
     <div class="finder"><h1 id="directory-title">${progress.level} Conversations</h1>
     <input id="search" type="search" placeholder="Search topics, words, or grammar..." aria-label="Search all levels" value="${esc(query)}"></div>
     <div id="results"></div></main>`;
 }
+
 function progressHero() {
   const level = progress.level;
   const entries = playableInLevelOrder.filter(({ u }) => u.level === level);
-  const nextPlayable = playableInLevelOrder.find(({ u }) => !done(u.id));
-  const pick = nextPlayable ?? entries[0] ?? playableInLevelOrder[0];
-  if (!pick) return '';
+  const scheduled = nextScheduled(level, { allowCrossLevel: false });
+  const fallback = entries[0] ?? playableInLevelOrder[0];
+  if (!scheduled && !fallback) return '';
+
+  const desc = scheduled
+    ? `Next up: ${scheduled.title} (${scheduled.u.level})`
+    : `Replay: ${fallback.l.title} (${fallback.u.level})`;
+  const ctaHref = scheduled ? scheduled.href : 'warmup/' + fallback.u.id;
+  const ctaLabel = scheduled ? 'Play next →' : 'Play again →';
+
   const finishedInLevel = entries.filter(({ u }) => done(u.id)).length;
+  const startedInLevel = entries.filter(({ u }) => started(u.id)).length;
   const plannedNames = menuChapters[level].flatMap(({ title, target, cards }) => [
     ...cards.filter((card) => !card.u).map((card) => card.title),
     ...Array.from({ length: Math.max(0, target - cards.length) }, (_, i) =>
@@ -171,19 +333,24 @@ function progressHero() {
   const columns = stampColumns[level];
   const rows = Math.ceil(totalInLevel / columns);
   const marks = [
-    ...entries.map(({ u, l }) => `<span class="stamp-dot${done(u.id) ? ' is-finished' : ''}" title="${esc(l.title)}"></span>`),
+    ...entries.map(({ u, l }) => {
+      const cls = done(u.id) ? ' is-finished' : started(u.id) ? ' is-started' : '';
+      const cleared = clearedScenarios(u.id).length;
+      const tip = cleared && !done(u.id) ? `${l.title} (${cleared} of ${l.scenarios.length})` : l.title;
+      return `<span class="stamp-dot${cls}" title="${esc(tip)}"></span>`;
+    }),
     ...plannedNames.map((name) => `<span class="stamp-dot" title="${esc(name)}"></span>`),
   ].join('');
   return `<section class="pd-upnext-hero" aria-labelledby="home-progress">
     <div class="progress-copy">
       <h2 id="home-progress" class="pd-upnext-title">${finishedInLevel} of ${totalInLevel} finished</h2>
-      <p class="pd-upnext-desc">${nextPlayable ? 'Next up' : 'Replay'}: ${esc(pick.l.title)} (${pick.u.level})</p>
-      ${link('warmup/' + pick.u.id, nextPlayable ? 'Play next →' : 'Play again →', 'pd-upnext-cta')}
+      <p class="pd-upnext-desc">${esc(desc)}</p>
+      ${link(ctaHref, ctaLabel, 'pd-upnext-cta')}
     </div>
     <div class="progress-stamps" style="--stamp-columns: ${columns}; --stamp-rows: ${rows}">
       <div class="stamp-header"><span>${level} STAMPS</span><span>${finishedInLevel} / ${totalInLevel}</span></div>
       <div class="stamp-marks" role="img"
-        aria-label="${finishedInLevel} finished, ${entries.length} playable, ${totalInLevel} total">${marks}</div>
+        aria-label="${finishedInLevel} finished, ${startedInLevel} in progress, ${entries.length} playable, ${totalInLevel} total">${marks}</div>
     </div>
   </section>`;
 }
@@ -206,6 +373,8 @@ function conversationCard(entry, q) {
   const hits = q ? indexed.filter((t) => t.index.includes(q)).slice(0, 3) : [];
   const gloss = ({ term: t }) =>
     `<div><b lang="ja">${esc(t.jp)}</b> <span lang="ja">${esc(t.reading)}</span> · ${esc(t.en)}</div>`;
+  const nextIdx = nextUnplayedScenario(u.id);
+  const href = started(u.id) && nextIdx > 0 ? chatHash(u.id, nextIdx) : 'warmup/' + u.id;
   return `<article class="pd-unit-card">
     <div class="card-copy">
       <div class="topic-title">${levelTag(u.level, q)}
@@ -216,19 +385,28 @@ function conversationCard(entry, q) {
       <p class="patterns" lang="ja">${esc(l.focus)}</p>
       ${hits.length ? `<div class="gloss">${hits.map(gloss).join('')}</div>` : ''}
     </div>
-    ${link('warmup/' + u.id, 'Play →', 'dark card-play')}
+    ${link(href, 'Play →', 'dark card-play')}
   </article>`;
 }
 
 function chapterCards(q) {
   const level = progress.level;
-  const groups = q ? levels.flatMap((level) => menuChapters[level]) : menuChapters[level];
-  const chapters = groups.map(({ title, cards }) => {
+  const groups = q ? activeLevels.flatMap((lvl) => menuChapters[lvl]) : menuChapters[level];
+  const firstOpen = q
+    ? -1
+    : (() => {
+        const unfinished = groups.findIndex(({ cards }) =>
+          cards.some((entry) => entry.u && !done(entry.u.id)),
+        );
+        if (unfinished >= 0) return unfinished;
+        return groups.findIndex(({ cards }) => cards.some((entry) => entry.u));
+      })();
+  const chapters = groups.map(({ title, cards }, idx) => {
     const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
     if (!matches.length) return '';
     const ready = matches.filter((entry) => entry.u);
     const planned = matches.filter((entry) => !entry.u);
-    return `<details class="conversation-chapter"${q || ready.length ? ' open' : ''}>
+    return `<details class="conversation-chapter"${q || idx === firstOpen ? ' open' : ''}>
       <summary><span class="chapter-title">${esc(title)}</span>
         ${chapterChevron}
       </summary>
@@ -242,6 +420,7 @@ function chapterCards(q) {
 function directory() {
   const q = normalize(query.trim());
   app.querySelectorAll('.pd-level-tab').forEach((tab) => {
+    if (isLockedLevel(tab.dataset.v)) return;
     const active = !q && tab.dataset.v === progress.level;
     tab.classList.toggle('is-here', active);
     tab.setAttribute('aria-pressed', String(active));
@@ -260,15 +439,16 @@ let tokens = [],
   menu = false;
 function header(title, sub) {
   const action = warmup
-    ? link('chat/' + unit.id, 'Skip', 'warmup-skip')
+    ? link(chatHash(unit.id, scenarioIdx), 'Skip', 'warmup-skip')
     : btn('menu', '•••', 'thread-more', '', 'aria-label="Conversation options" aria-expanded="' + menu + '"');
   return `<header class="thread-head"><div>
    <a class="thread-back" href="#" aria-label="Back to all conversations">←</a>
    <div class="thread-name"><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>
    ${action}
    ${menu ? `<aside class="thread-menu">
-     ${btn('translations', progress.hideEnglish ? 'Show translations' : 'Hide translations')}
+     ${btn('translations', hideEnglishNow() ? 'Show translations' : 'Hide translations')}
      ${soundButton()}
+     ${scenarioIdx > 0 ? link(`warmup/${unit.id}/${scenarioIdx}`, 'Review warmup') : ''}
      <details><summary>Topic words</summary>${unit.teachVocab.vocabItems.map((x) => `<p><b lang="ja">${esc(x.chunk)}</b> <span lang="ja">${esc(x.reading)}</span><br>${esc(x.gloss)}</p>`).join('')}</details>
    </aside>` : ''}
  </div></header>`;
@@ -340,7 +520,7 @@ function moveWarmup(delta) {
   if (next < 0) {
     location.hash = '#';
   } else if (next >= warmupSteps.length) {
-    location.hash = '#chat/' + unit.id;
+    location.hash = '#' + chatHash(unit.id, scenarioIdx);
   } else {
     warmup.step = next;
     render(0, true);
@@ -369,7 +549,12 @@ function positionWord() {
   const viewport = document.documentElement;
   const topEdge = (anchor.closest('.thread')?.getBoundingClientRect().top ?? 0) + room;
   const aboveTop = bounds.top - panel.offsetHeight - 7;
-  const belowTop = bounds.bottom + 7;
+  // Clear the bubble's own English translation line when opening below a bubble token.
+  const bubble = anchor.closest('.pd-bubble');
+  const bubbleBottom = bubble?.getBoundingClientRect().bottom ?? bounds.bottom;
+  const preferredBelow = bubbleBottom + 7;
+  const belowTop =
+    preferredBelow + panel.offsetHeight + room <= viewport.clientHeight ? preferredBelow : bounds.bottom + 7;
   const top = aboveTop >= topEdge ? aboveTop : belowTop;
   const left = bounds.left + (bounds.width - panel.offsetWidth) / 2;
   panel.style.left = `${Math.max(room, Math.min(left, viewport.clientWidth - panel.offsetWidth - room))}px`;
@@ -387,7 +572,7 @@ function wordDetails({ term, line, why }) {
             entry.indexed.some(({ term: item }) => item.jp.replace(/[！？、。]/g, '') === key),
         );
   const notes = [
-    ...new Set([progress.hideEnglish ? line?.en : '', term.note, why].filter(Boolean)),
+    ...new Set([hideEnglishNow() ? line?.en : '', term.note, why].filter(Boolean)),
   ];
   if (!notes.length && !related.length) return '';
   return `<details><summary>More</summary>${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
@@ -407,7 +592,7 @@ function showWord(anchor, pinned = false) {
   panel.id = 'word-popup';
   panel.setAttribute('role', pinned ? 'group' : 'tooltip');
   if (pinned) panel.setAttribute('aria-label', 'Word details');
-  const roman = unit.level === 'N5' && ROMAJI[term.reading];
+  const roman = unit.level === 'N5' && getRomaji(term.reading, term.jp);
   panel.innerHTML = `<div class="word-reading"><span lang="ja">${esc(term.reading)}</span>${roman ? ` <small>${esc(roman)}</small>` : ''}</div>
     <div class="word-meaning">${esc(term.en)}</div>
     ${pinned ? wordDetails(info) : ''}
@@ -471,7 +656,7 @@ function tokenMarkup(term, line, index, why, highlight = false, preview = false)
 }
 function message(line, who, mood, index = -1, why = '') {
   const jp = line.tokens.map((term) => tokenMarkup(term, line, index, why)).join('');
-  const translation = progress.hideEnglish ? '' : `<div class="translation">${esc(line.en)}</div>`;
+  const translation = hideEnglishNow() ? '' : `<div class="translation">${esc(line.en)}</div>`;
   return `<div class="pd-msg-row ${who ? '' : 'is-player'}">
     ${who ? `<div class="pd-portrait-box">${renderPortraitSvg(who, mood || line.mood)}</div>` : ''}
     <div class="speech"><div class="pd-bubble ${who ? '' : 'is-player'}" ${index >= 0 ? `data-sent="${index}"` : ''}>
@@ -498,6 +683,7 @@ function guidedReplies(turn) {
   const options = replyOptions(turn);
   const focus = turn.replyFocus ? 0 : 1;
   const prompt = turn.replyFocus?.prompt ?? turn.goal;
+  const hideChoiceEnglish = hideEnglishNow() || activeScenario.mode === 'transfer';
   return `<div class="quick-replies guided-replies" role="group" aria-label="${esc(prompt)}">
     <p class="reply-prompt">${esc(prompt)}</p>
     ${options
@@ -508,7 +694,7 @@ function guidedReplies(turn) {
           .join('');
         return btn(
           'reply',
-          `<span lang="ja">${japanese}</span>${progress.hideEnglish ? touchSend : `<span class="translation">${player.en}</span>`}`,
+          `<span lang="ja">${japanese}</span>${hideChoiceEnglish ? touchSend : `<span class="translation">${player.en}</span>`}`,
           'quick-reply guided-reply',
           i,
         );
@@ -519,26 +705,26 @@ function guidedReplies(turn) {
 }
 function incoming(t, i) {
   const cue =
-    unit.id === 'n4-u2' && i === 1
+    scenarioIdx === 0 && unit.id === 'n4-u2' && i === 1
       ? 'The next morning'
-      : unit.id === 'n5-u1' && i === 1
+      : scenarioIdx === 0 && unit.id === 'n5-u1' && i === 1
         ? 'A moment later'
         : '';
-  const bubble = message(t.incoming, lesson.character, 'expectant');
+  const bubble = message(t.incoming, activeScenario.character, 'expectant');
   return cue ? `<div data-beat><div class="time-cue">${cue}</div>${bubble}</div>` : bubble;
 }
 function sentMessages(turn, reply, index) {
   const result = exchange(turn, reply.w, reply.f);
   return (
     message(result.player, null, null, index, result.why) +
-    message(result.reaction, lesson.character, result.reaction.mood, -1, result.why)
+    message(result.reaction, activeScenario.character, result.reaction.mood, -1, result.why)
   );
 }
 function learnTail() {
   if (!s.done) return guidedReplies(current());
-  const next = UNITS[UNITS.indexOf(unit) + 1];
+  const next = nextScheduled(unit.level, { allowCrossLevel: true });
   return `<div class="ending">
-    ${next ? link('chat/' + next.id, 'Next conversation →', 'dark') : link('', 'All conversations →', 'dark')}
+    ${next ? link(next.href, 'Next conversation →', 'dark') : link('', 'All conversations →', 'dark')}
     ${btn('replay', 'Replay')}
   </div>`;
 }
@@ -549,7 +735,7 @@ function learnChat() {
     lines += incoming(turn, i) + sentMessages(turn, s.history[i], i);
   }
   if (!s.done) lines += incoming(current(), s.history.length);
-  return thread(lesson.title, lesson.who + ' · ' + unit.level, lines, learnTail());
+  return thread(activeScenario.title, activeScenario.who + ' · ' + unit.level, lines, learnTail());
 }
 
 function appendReply(button, turn, option, index) {
@@ -638,6 +824,9 @@ function animate(n, continuing = false) {
     tail.hidden = false;
     tail.classList.add('reveal-replies');
     bottom(true);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => bottom(true));
+    }
   };
   tail.hidden = true;
   lines.forEach((l, i) => {
@@ -703,15 +892,22 @@ function render(n = 0, preserve = false) {
   }
 }
 function route() {
-  const [path, id] = location.hash.slice(1).split('/');
+  const [path, id, rawIdx] = location.hash.slice(1).split('/');
   clearExtras();
-  unit = ['chat', 'warmup'].includes(path) ? UNITS.find((u) => u.id === id) : null;
+  unit = ['chat', 'warmup'].includes(path) ? activeUnits.find((u) => u.id === id) : null;
   warmup = unit && path === 'warmup' ? { step: 0, form: 0, words: new Set() } : null;
   s = null;
+  scenarioIdx = 0;
+  activeScenario = null;
   if (unit) {
     lesson = LESSONS[id];
+    scenarioIdx =
+      rawIdx !== undefined && /^\d+$/.test(rawIdx) && lesson.scenarios[Number(rawIdx)]
+        ? Number(rawIdx)
+        : 0;
     if (!warmup) {
-      s = fresh();
+      activeScenario = lesson.scenarios[scenarioIdx];
+      s = fresh(activeScenario.mode);
       if (progress.level !== unit.level) {
         progress.level = unit.level;
         save();
@@ -811,6 +1007,7 @@ app.addEventListener('click', (e) => {
   }
   switch (act) {
     case 'level':
+      if (isLockedLevel(v) || !activeLevels.includes(v)) return;
       progress.level = v;
       query = '';
       save();
@@ -823,8 +1020,16 @@ app.addEventListener('click', (e) => {
       return;
     }
     case 'translations':
-      progress.hideEnglish = !progress.hideEnglish;
-      save();
+      if (s) {
+        s.hideEnglish = !s.hideEnglish;
+        if (activeScenario.mode !== 'recall') {
+          progress.hideEnglish = s.hideEnglish;
+          save();
+        }
+      } else {
+        progress.hideEnglish = !progress.hideEnglish;
+        save();
+      }
       clearExtras();
       render(0, true);
       return;
@@ -834,10 +1039,9 @@ app.addEventListener('click', (e) => {
       const option = replyOptions(turn)[k];
       if (!option) return;
       s.history.push(option);
-      s.done = s.history.length === lesson.turns.length;
-      if (s.done && !done(unit.id)) {
-        progress.completed.push(unit.id);
-        save();
+      s.done = s.history.length === activeScenario.turns.length;
+      if (s.done) {
+        recordScenarioComplete(unit.id, scenarioIdx);
       }
       delete s.retry;
       clearExtras();
@@ -856,7 +1060,7 @@ app.addEventListener('click', (e) => {
     }
     case 'replay':
       if (!s.done) return;
-      s = fresh();
+      s = fresh(activeScenario.mode);
       clearExtras();
       render(1);
       return;

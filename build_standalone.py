@@ -3,7 +3,21 @@ import re
 
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ('curriculum', 'graphics', 'audio', 'lessons', 'app')
+MODULES = (
+    'lesson_helpers',
+    'n5_c1',
+    'n5_c2',
+    'n5_c3',
+    'n5_c4',
+    'n5_c5',
+    'n5_c6',
+    'n5_lessons',
+    'curriculum',
+    'graphics',
+    'audio',
+    'lessons',
+    'app',
+)
 
 
 def bundle_module(name):
@@ -14,7 +28,14 @@ def bundle_module(name):
         source,
         flags=re.M,
     )
-    exports = re.findall(r'^export (?:const|function) (\w+)', source, re.M)
+    reexports = []
+
+    def collect_reexport(match):
+        reexports.extend(item.strip() for item in match[1].split(',') if item.strip())
+        return ''
+
+    source = re.sub(r'^export\s*\{([^}]+)\};\n?', collect_reexport, source, flags=re.M)
+    exports = re.findall(r'^export (?:const|function) (\w+)', source, re.M) + reexports
     source = re.sub(r'^export ', '', source, flags=re.M)
     if re.search(r'^(?:import|export)\s|import\.meta|</script', source, re.M | re.I):
         raise ValueError(f'Cannot inline {name}.js')

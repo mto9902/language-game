@@ -35,6 +35,15 @@
   background-color: rgba(49, 47, 40, 0.09);
 }
 
+.pd-level-tab:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.pd-level-tab:disabled:hover {
+  background-color: transparent;
+}
+
 /* Verbatim active badge from nav.internal-nav li.here a in navbar.css */
 .pd-level-tab.is-here {
   background-color: var(--text);
@@ -124,6 +133,7 @@
   border:2px solid #141310;
   border-radius:50%;
 }
+.stamp-dot.is-started {background:linear-gradient(90deg, #141310 50%, transparent 50%)}
 .stamp-dot.is-finished {background:#141310}
 
 .pd-unit-list {display:flow-root;margin-inline:10px}

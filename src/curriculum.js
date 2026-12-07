@@ -6,7 +6,10 @@
 //   Step 3: Chats   (Social Consequence chat scenes + unseen rematch pools)
 // ==========================================================================
 
+import { N5_UNITS } from './n5_lessons.js';
+
 export const UNITS = [
+  ...N5_UNITS,
   // ========================================================================
   // JLPT N5 ROADMAP
   // ========================================================================
@@ -2118,22 +2121,22 @@ export const ROADMAP = {
       {
         title: 'Foundations & Identity', target: 5,
         lessons: [
-          { title: 'は vs. が' },
-          { title: 'です / じゃない' },
-          { title: 'これ・それ・あれ' },
-          { title: 'の possession' },
-          { title: 'も / と / や' },
+          { chat: 'n5-u3' },
+          { chat: 'n5-u4' },
+          { chat: 'n5-u5' },
+          { chat: 'n5-u6' },
+          { chat: 'n5-u7' },
         ],
       },
       {
         title: 'Places, Time & Existence', target: 6,
         lessons: [
-          { title: 'いる vs. ある' },
-          { title: 'に vs. で' },
-          { title: 'へ / から / まで' },
-          { title: 'Position words (前・後・中)' },
-          { title: 'Frequency adverbs' },
-          { title: 'Time markers' },
+          { chat: 'n5-u8' },
+          { chat: 'n5-u9' },
+          { chat: 'n5-u10' },
+          { chat: 'n5-u11' },
+          { chat: 'n5-u12' },
+          { chat: 'n5-u13' },
         ],
       },
       {
@@ -2141,40 +2144,40 @@ export const ROADMAP = {
         lessons: [
           { chat: 'n5-u1' },
           { chat: 'n5-u2' },
-          { title: '〜たい vs. 〜ほしい' },
-          { title: '〜ましょう vs. 〜ませんか' },
-          { title: '〜てください vs. 〜ないでください' },
-          { title: 'Counters and prices' },
+          { chat: 'n5-u14' },
+          { chat: 'n5-u15' },
+          { chat: 'n5-u16' },
+          { chat: 'n5-u17' },
         ],
       },
       {
         title: 'Descriptions & Comparisons', target: 5,
         lessons: [
-          { title: 'い vs. な adjectives' },
-          { title: '〜より〜のほうが' },
-          { title: '一番' },
-          { title: '〜くなる / 〜になる' },
-          { title: 'とても vs. あまり〜ない' },
+          { chat: 'n5-u18' },
+          { chat: 'n5-u19' },
+          { chat: 'n5-u20' },
+          { chat: 'n5-u21' },
+          { chat: 'n5-u22' },
         ],
       },
       {
         title: 'Connecting Actions & Reasons', target: 6,
         lessons: [
-          { title: '〜て chaining' },
-          { title: '〜ている (ongoing vs. state)' },
-          { title: '〜から vs. 〜ので' },
-          { title: '〜けど / 〜が' },
-          { title: '〜たり〜たり' },
-          { title: '〜てから vs. 〜前に' },
+          { chat: 'n5-u23' },
+          { chat: 'n5-u24' },
+          { chat: 'n5-u25' },
+          { chat: 'n5-u26' },
+          { chat: 'n5-u27' },
+          { chat: 'n5-u28' },
         ],
       },
       {
         title: 'Rules, Permissions & Plans', target: 4,
         lessons: [
-          { title: '〜てもいい vs. 〜てはいけない' },
-          { title: '〜なければならない' },
-          { title: '〜つもり' },
-          { title: '〜たことがある' },
+          { chat: 'n5-u29' },
+          { chat: 'n5-u30' },
+          { chat: 'n5-u31' },
+          { chat: 'n5-u32' },
         ],
       },
     ],
@@ -2203,6 +2206,7 @@ export const ROADMAP = {
           { title: '〜ていただけますか' },
           { title: '〜なさい' },
           { title: 'Polite requests and commands' },
+          { title: '〜てほしい / 〜ないでほしい' },
         ],
       },
       {
@@ -2225,6 +2229,7 @@ export const ROADMAP = {
           { title: '〜ようだ / 〜みたい' },
           { title: '〜かもしれない vs. 〜はずだ' },
           { title: '〜と思う' },
+          { title: '〜かどうか / embedded questions' },
         ],
       },
       {
@@ -2235,6 +2240,7 @@ export const ROADMAP = {
           { title: 'Causative-passive (〜させられる)' },
           { title: '〜にくい vs. 〜やすい' },
           { title: '〜すぎる' },
+          { title: '〜がる (others’ feelings)' },
         ],
       },
       {
@@ -2245,6 +2251,7 @@ export const ROADMAP = {
           { title: '〜でしょうか' },
           { title: '〜ございます' },
           { title: 'Shop and office politeness' },
+          { title: 'お〜ください / ご〜ください' },
         ],
       },
       {
@@ -2255,6 +2262,7 @@ export const ROADMAP = {
           { title: '〜しか〜ない vs. 〜だけ' },
           { title: '〜はじめる / 〜おわる / 〜つづける' },
           { title: '〜ところ' },
+          { title: '〜までに vs. 〜まで' },
         ],
       },
       {
@@ -2264,6 +2272,7 @@ export const ROADMAP = {
           { title: '〜ことにする vs. 〜ことになる' },
           { title: '〜ようにする vs. 〜ようになる' },
           { title: '〜ために vs. 〜ように' },
+          { title: '〜予定だ / 〜つもりだ' },
         ],
       },
     ],
@@ -2282,6 +2291,8 @@ export const ROADMAP = {
           { title: '〜はずがない' },
           { title: '〜にちがいない' },
           { title: '〜らしい vs. 〜っぽい' },
+          { title: '〜のではないか' },
+          { title: '〜ということだ' },
         ],
       },
       {
@@ -2294,6 +2305,7 @@ export const ROADMAP = {
           { title: '〜最中に' },
           { title: '〜たびに' },
           { title: '〜きり' },
+          { title: '〜ついでに' },
         ],
       },
       {
@@ -2305,6 +2317,8 @@ export const ROADMAP = {
           { title: '〜ことから' },
           { title: '〜あまり' },
           { title: '〜だけに' },
+          { title: '〜ものだから' },
+          { title: '〜せいか' },
         ],
       },
       {
@@ -2317,6 +2331,7 @@ export const ROADMAP = {
           { title: '〜反面' },
           { title: '〜一方で' },
           { title: '〜といっても' },
+          { title: '〜かわりに' },
         ],
       },
       {
@@ -2328,6 +2343,8 @@ export const ROADMAP = {
           { title: '〜わけにはいかない' },
           { title: '〜しかない' },
           { title: '〜ずにはいられない' },
+          { title: '〜ことになっている' },
+          { title: '〜ように言う / 〜ように頼む' },
         ],
       },
       {
@@ -2340,6 +2357,7 @@ export const ROADMAP = {
           { title: '〜に比べて' },
           { title: '〜ほど〜ない' },
           { title: '〜にわたって' },
+          { title: '〜を中心に' },
         ],
       },
       {
@@ -2381,6 +2399,10 @@ export const ROADMAP = {
           { title: '〜ないわけにはいかない' },
           { title: '〜恐れがある' },
           { title: '〜まい' },
+          { title: '〜てはいられない' },
+          { title: '〜ないではいられない' },
+          { title: '〜ほかない' },
+          { title: '〜得ない (〜えない)' },
         ],
       },
       {
@@ -2392,6 +2414,9 @@ export const ROADMAP = {
           { title: '〜にあたって / 〜に際して' },
           { title: '〜を抜きにして' },
           { title: '〜はともかく / 〜はさておき' },
+          { title: '〜を問わず' },
+          { title: '〜にかかわらず' },
+          { title: '〜としたら / 〜とすれば' },
         ],
       },
       {
@@ -2405,6 +2430,7 @@ export const ROADMAP = {
           { title: '〜末に' },
           { title: '〜ばかりに' },
           { title: '〜からには' },
+          { title: '〜て以来' },
         ],
       },
       {
@@ -2417,6 +2443,8 @@ export const ROADMAP = {
           { title: '〜かと思いきや' },
           { title: '〜にしては' },
           { title: '〜割に' },
+          { title: '〜とは反対に' },
+          { title: '〜としても' },
         ],
       },
       {
@@ -2429,6 +2457,7 @@ export const ROADMAP = {
           { title: '〜を通じて / 〜を通して' },
           { title: '〜にかけては' },
           { title: '〜に限って' },
+          { title: '〜のもとで / 〜のもとに' },
         ],
       },
       {
@@ -2440,6 +2469,8 @@ export const ROADMAP = {
           { title: '〜にほかならない' },
           { title: '〜ばかりだ' },
           { title: '〜一方だ' },
+          { title: '〜てしようがない / 〜てしかたがない' },
+          { title: '〜というものではない' },
         ],
       },
       {
@@ -2452,6 +2483,7 @@ export const ROADMAP = {
           { title: '〜のみならず' },
           { title: '〜に加えて' },
           { title: '〜にあたって' },
+          { title: '〜にとどまらず' },
         ],
       },
       {
@@ -2463,6 +2495,8 @@ export const ROADMAP = {
           { title: '〜て初めて' },
           { title: '〜っこない' },
           { title: '〜抜きで' },
+          { title: '〜ものなら' },
+          { title: '〜ことか / 〜ものか' },
         ],
       },
     ],
