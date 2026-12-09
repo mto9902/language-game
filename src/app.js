@@ -288,7 +288,7 @@ function nextScheduled(level, { allowCrossLevel = false } = {}) {
 }
 
 function home() {
-  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
+  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">Japanese Micro-Dialogues</a>
     ${soundButton()}</div></nav>
     <main class="pd-roadmap-shell">
     <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => {
@@ -392,29 +392,41 @@ function conversationCard(entry, q) {
 function chapterCards(q) {
   const level = progress.level;
   const groups = q ? activeLevels.flatMap((lvl) => menuChapters[lvl]) : menuChapters[level];
+  const playableGroups = [];
+  const plannedCards = [];
+  for (const { title, cards } of groups) {
+    const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
+    const ready = matches.filter((entry) => entry.u);
+    const planned = matches.filter((entry) => !entry.u);
+    if (ready.length) playableGroups.push({ title, ready });
+    if (planned.length) plannedCards.push(...planned);
+  }
   const firstOpen = q
     ? -1
     : (() => {
-        const unfinished = groups.findIndex(({ cards }) =>
-          cards.some((entry) => entry.u && !done(entry.u.id)),
+        const unfinished = playableGroups.findIndex(({ ready }) =>
+          ready.some((entry) => !done(entry.u.id)),
         );
-        if (unfinished >= 0) return unfinished;
-        return groups.findIndex(({ cards }) => cards.some((entry) => entry.u));
+        return unfinished >= 0 ? unfinished : playableGroups.length ? 0 : -1;
       })();
-  const chapters = groups.map(({ title, cards }, idx) => {
-    const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
-    if (!matches.length) return '';
-    const ready = matches.filter((entry) => entry.u);
-    const planned = matches.filter((entry) => !entry.u);
-    return `<details class="conversation-chapter"${q || idx === firstOpen ? ' open' : ''}>
+  const chapters = playableGroups
+    .map(({ title, ready }, idx) => `<details class="conversation-chapter"${q || idx === firstOpen ? ' open' : ''}>
       <summary><span class="chapter-title">${esc(title)}</span>
         ${chapterChevron}
       </summary>
-      <div class="pd-unit-list">${[...ready, ...planned].map((entry) => conversationCard(entry, q)).join('')}</div>
-    </details>`;
-  }).join('');
-  if (q) return chapters || '<p>No matches. Try a different word.</p>';
-  return `<p class="level-intro">${esc(ROADMAP[level].description)}</p>${chapters}`;
+      <div class="pd-unit-list">${ready.map((entry) => conversationCard(entry, q)).join('')}</div>
+    </details>`)
+    .join('');
+  const comingSoon = plannedCards.length
+    ? `<details class="conversation-chapter planned-pile"${q ? ' open' : ''}>
+      <summary><span class="chapter-title">Coming soon</span>
+        ${chapterChevron}
+      </summary>
+      <div class="pd-unit-list">${plannedCards.map((entry) => conversationCard(entry, q)).join('')}</div>
+    </details>`
+    : '';
+  if (q) return chapters + comingSoon || '<p>No matches. Try a different word.</p>';
+  return `<p class="level-intro">${esc(ROADMAP[level].description)}</p>${chapters}${comingSoon}`;
 }
 
 function directory() {

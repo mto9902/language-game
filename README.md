@@ -1,8 +1,8 @@
-# Kotoba
+# Japanese Micro-Dialogues
 
-[Open Kotoba](https://kotoba-blush.vercel.app/) or [start JLPT N5 Chapter 1](https://kotoba-blush.vercel.app/#warmup/n5-u3).
+[Open Japanese Micro-Dialogues](https://kotoba-blush.vercel.app/) or [start JLPT N5 Chapter 1](https://kotoba-blush.vercel.app/#warmup/n5-u3).
 
-Kotoba is a calm, chat-based Japanese learning app built around **retention over linear textbook drills**. Every grammar topic pairs a short 3-card warmup with **multiple distinct everyday conversations** (`guided` → `transfer` → `recall`) scheduled invisibly behind a minimal Playdate-inspired interface.
+Japanese Micro-Dialogues is a calm, chat-based Japanese learning app built around **retention over linear textbook drills**. Every grammar topic pairs a short 3-card warmup with **multiple distinct everyday conversations** (`guided` → `transfer` → `recall`) scheduled invisibly behind a minimal Playdate-inspired interface.
 
 ## Current Curriculum Status (N5–N2 Focus)
 

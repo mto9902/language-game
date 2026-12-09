@@ -335,6 +335,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .chapter-title {min-width:0;overflow-wrap:anywhere}
 .chapter-chevron {flex:none;transition:transform 160ms ease}
 .conversation-chapter[open] .chapter-chevron {transform:rotate(180deg)}
+.planned-pile {
+  margin-top:20px;
+  background:#efefed;
+  border:1px dashed rgba(20, 19, 16, 0.28);
+}
+.planned-pile > summary {color:var(--dark-gray)}
+.planned-pile > summary:hover {background:#e6e6e3;color:#141310}
+.planned-pile .planned-card {background:#fff}
 
 .pd-bubble {min-width:0;overflow-wrap:anywhere}
 .translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
@@ -349,9 +357,9 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
   .finder input {width:100%}
   .pd-portrait-box {width:46px;height:46px}
   .pd-bubble {font-size:18px;padding:9px 10px}
-  .pd-brand {font-size:25px}
+  .pd-brand {font-size:clamp(17px, 4.6vw, 24px);line-height:1.15}
   .pd-navbar-inner {gap:6px}
-  .sound {font-size:13px;padding:7px 9px}
+  .sound {font-size:13px;padding:7px 9px;flex:none;white-space:nowrap}
 }
 @media(max-width:720px){
   .pd-upnext-hero {grid-template-columns:1fr;gap:20px;min-height:0;padding:20px}

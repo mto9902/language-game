@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kotoba — Playable Japanese N5–N1</title>
+  <title>Japanese Micro-Dialogues — JLPT N5–N2</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc833' stroke='%23141310' stroke-width='2.5'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='19' fill='%23141310'%3E言%3C/text%3E%3C/svg%3E" />
   <!-- Open geometric grotesk + Japanese gothic pairing (disclosed substitution for licensed Roobert) -->
 <style>
@@ -651,6 +651,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible {
 .chapter-title {min-width:0;overflow-wrap:anywhere}
 .chapter-chevron {flex:none;transition:transform 160ms ease}
 .conversation-chapter[open] .chapter-chevron {transform:rotate(180deg)}
+.planned-pile {
+  margin-top:20px;
+  background:#efefed;
+  border:1px dashed rgba(20, 19, 16, 0.28);
+}
+.planned-pile > summary {color:var(--dark-gray)}
+.planned-pile > summary:hover {background:#e6e6e3;color:#141310}
+.planned-pile .planned-card {background:#fff}
 
 .pd-bubble {min-width:0;overflow-wrap:anywhere}
 .translation {font-size:15px;font-weight:500;line-height:1.45;margin-top:8px}
@@ -665,9 +673,9 @@ button.pd-token:hover,button.pd-token.is-inspected {background:var(--brand-yello
   .finder input {width:100%}
   .pd-portrait-box {width:46px;height:46px}
   .pd-bubble {font-size:18px;padding:9px 10px}
-  .pd-brand {font-size:25px}
+  .pd-brand {font-size:clamp(17px, 4.6vw, 24px);line-height:1.15}
   .pd-navbar-inner {gap:6px}
-  .sound {font-size:13px;padding:7px 9px}
+  .sound {font-size:13px;padding:7px 9px;flex:none;white-space:nowrap}
 }
 @media(max-width:720px){
   .pd-upnext-hero {grid-template-columns:1fr;gap:20px;min-height:0;padding:20px}
@@ -17096,7 +17104,7 @@ function nextScheduled(level, { allowCrossLevel = false } = {}) {
 }
 
 function home() {
-  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">kotoba</a>
+  return `<nav class="pd-navbar"><div class="pd-navbar-inner"><a class="pd-brand" href="#">Japanese Micro-Dialogues</a>
     ${soundButton()}</div></nav>
     <main class="pd-roadmap-shell">
     <div class="pd-level-strip" aria-label="JLPT level">${levels.map((l) => {
@@ -17200,29 +17208,41 @@ function conversationCard(entry, q) {
 function chapterCards(q) {
   const level = progress.level;
   const groups = q ? activeLevels.flatMap((lvl) => menuChapters[lvl]) : menuChapters[level];
+  const playableGroups = [];
+  const plannedCards = [];
+  for (const { title, cards } of groups) {
+    const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
+    const ready = matches.filter((entry) => entry.u);
+    const planned = matches.filter((entry) => !entry.u);
+    if (ready.length) playableGroups.push({ title, ready });
+    if (planned.length) plannedCards.push(...planned);
+  }
   const firstOpen = q
     ? -1
     : (() => {
-        const unfinished = groups.findIndex(({ cards }) =>
-          cards.some((entry) => entry.u && !done(entry.u.id)),
+        const unfinished = playableGroups.findIndex(({ ready }) =>
+          ready.some((entry) => !done(entry.u.id)),
         );
-        if (unfinished >= 0) return unfinished;
-        return groups.findIndex(({ cards }) => cards.some((entry) => entry.u));
+        return unfinished >= 0 ? unfinished : playableGroups.length ? 0 : -1;
       })();
-  const chapters = groups.map(({ title, cards }, idx) => {
-    const matches = q ? cards.filter(({ index }) => index.includes(q)) : cards;
-    if (!matches.length) return '';
-    const ready = matches.filter((entry) => entry.u);
-    const planned = matches.filter((entry) => !entry.u);
-    return `<details class="conversation-chapter"${q || idx === firstOpen ? ' open' : ''}>
+  const chapters = playableGroups
+    .map(({ title, ready }, idx) => `<details class="conversation-chapter"${q || idx === firstOpen ? ' open' : ''}>
       <summary><span class="chapter-title">${esc(title)}</span>
         ${chapterChevron}
       </summary>
-      <div class="pd-unit-list">${[...ready, ...planned].map((entry) => conversationCard(entry, q)).join('')}</div>
-    </details>`;
-  }).join('');
-  if (q) return chapters || '<p>No matches. Try a different word.</p>';
-  return `<p class="level-intro">${esc(ROADMAP[level].description)}</p>${chapters}`;
+      <div class="pd-unit-list">${ready.map((entry) => conversationCard(entry, q)).join('')}</div>
+    </details>`)
+    .join('');
+  const comingSoon = plannedCards.length
+    ? `<details class="conversation-chapter planned-pile"${q ? ' open' : ''}>
+      <summary><span class="chapter-title">Coming soon</span>
+        ${chapterChevron}
+      </summary>
+      <div class="pd-unit-list">${plannedCards.map((entry) => conversationCard(entry, q)).join('')}</div>
+    </details>`
+    : '';
+  if (q) return chapters + comingSoon || '<p>No matches. Try a different word.</p>';
+  return `<p class="level-intro">${esc(ROADMAP[level].description)}</p>${chapters}${comingSoon}`;
 }
 
 function directory() {

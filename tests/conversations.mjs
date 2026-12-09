@@ -149,7 +149,7 @@ function completeScenario(id, scenarioIdx = 0) {
 }
 
 start();
-assert.match(root.innerHTML, /href="#">kotoba<\/a>/);
+assert.match(root.innerHTML, /href="#">Japanese Micro-Dialogues<\/a>/);
 assert.doesNotMatch(root.innerHTML, /Learn|Practice|>Grammar<|>Vocabulary<|class="filters"/);
 assert.equal((root.innerHTML.match(/type="search"/g) || []).length, 1);
 assert.equal((featured().match(/Play next →/g) || []).length, 1);
@@ -171,7 +171,27 @@ go('chat/n1-u1');
 assert.match(root.innerHTML, /id="directory-title"/);
 go('warmup/n1-u1');
 assert.match(root.innerHTML, /id="directory-title"/);
-// Hero respects active unlocked level tabs (N3 shows Ch 1 n3-u2 first)
+// Hero respects active unlocked level tabs and separates playable chapters from Coming soon pile
+function splitPileHtml(html) {
+  const idx = html.indexOf('<details class="conversation-chapter planned-pile"');
+  return idx === -1
+    ? { playableHtml: html, plannedHtml: '' }
+    : { playableHtml: html.slice(0, idx), plannedHtml: html.slice(idx) };
+}
+click('level', 'N4');
+assert.match(featured(), /#warmup\/n4-u1/);
+assert.match(featured(), />N4 STAMPS</);
+assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 48);
+assert.equal(nodes['#directory-title'].textContent, 'N4 Conversations');
+{
+  const { playableHtml, plannedHtml } = splitPileHtml(results());
+  assert.equal((playableHtml.match(/<details class="conversation-chapter"/g) || []).length, 1);
+  assert.equal((playableHtml.match(/class="pd-unit-card"/g) || []).length, 2);
+  assert.equal((playableHtml.match(/class="planned-card"/g) || []).length, 0);
+  assert.match(plannedHtml, /^<details class="conversation-chapter planned-pile">/);
+  assert.match(plannedHtml, /<span class="chapter-title">Coming soon<\/span>/);
+  assert.equal((plannedHtml.match(/class="planned-card"/g) || []).length, 46);
+}
 click('level', 'N3');
 assert.match(featured(), /#warmup\/n3-u2/);
 assert.match(featured(), />N3 STAMPS</);
@@ -180,6 +200,27 @@ assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 62);
 assert.equal(nodes['#directory-title'].textContent, 'N3 Conversations');
 assert.match(results(), /<span class="chapter-title">Subtext &amp; Conclusions/);
 assert.match(results(), /<span class="chapter-title">Deadlines, Timing &amp; Mishaps/);
+{
+  const { playableHtml, plannedHtml } = splitPileHtml(results());
+  assert.equal((playableHtml.match(/<details class="conversation-chapter"/g) || []).length, 2);
+  assert.equal((playableHtml.match(/class="pd-unit-card"/g) || []).length, 2);
+  assert.equal((playableHtml.match(/class="planned-card"/g) || []).length, 0);
+  assert.match(plannedHtml, /^<details class="conversation-chapter planned-pile">/);
+  assert.equal((plannedHtml.match(/class="planned-card"/g) || []).length, 60);
+}
+click('level', 'N2');
+assert.match(featured(), /#warmup\/n2-u1/);
+assert.match(featured(), />N2 STAMPS</);
+assert.equal((featured().match(/class="stamp-dot\b/g) || []).length, 68);
+assert.equal(nodes['#directory-title'].textContent, 'N2 Conversations');
+{
+  const { playableHtml, plannedHtml } = splitPileHtml(results());
+  assert.equal((playableHtml.match(/<details class="conversation-chapter"/g) || []).length, 2);
+  assert.equal((playableHtml.match(/class="pd-unit-card"/g) || []).length, 2);
+  assert.equal((playableHtml.match(/class="planned-card"/g) || []).length, 0);
+  assert.match(plannedHtml, /^<details class="conversation-chapter planned-pile">/);
+  assert.equal((plannedHtml.match(/class="planned-card"/g) || []).length, 66);
+}
 click('level', 'N5');
 assert.equal(nodes['#directory-title'].textContent, 'N5 Conversations');
 assert.match(root.innerHTML, /placeholder="Search topics, words, or grammar\.\.\."/);
@@ -187,7 +228,7 @@ assert.match(results(), /Everyday survival/);
 assert.doesNotMatch(results(), /85 points planned|Follow-up chats/);
 assert.equal((results().match(/<details class="conversation-chapter"/g) || []).length, 6);
 assert.equal((results().match(/<details class="conversation-chapter" open>/g) || []).length, 1);
-assert.doesNotMatch(results(), /coming soon|\d+ ready|class="status-pill"/i);
+assert.doesNotMatch(results(), /coming soon|planned-pile|\d+ ready|class="status-pill"/i);
 assert.match(results(), /<svg class="chapter-chevron"/);
 assert.equal((results().match(/<a /g) || []).length, 32);
 const cards = results().match(/<article[\s\S]*?<\/article>/g);
@@ -223,8 +264,17 @@ search('データ改ざん');
 assert.match(results(), /No matches/);
 search('ざるを得ない');
 assert.match(results(), /〜ざるを得ない vs. 〜に越したことはない/);
+assert.match(results(), /<details class="conversation-chapter planned-pile" open>/);
 assert.match(results(), /class="planned-card"/);
 assert.doesNotMatch(results(), /href="#warmup/);
+search('わけ');
+{
+  const { playableHtml, plannedHtml } = splitPileHtml(results());
+  assert.match(playableHtml, /#warmup\/n3-u2/);
+  assert.equal((playableHtml.match(/class="planned-card"/g) || []).length, 0);
+  assert.match(plannedHtml, /^<details class="conversation-chapter planned-pile" open>/);
+  assert.match(plannedHtml, /〜わけがない/);
+}
 search('');
 assert.doesNotMatch(results(), /class="gloss"/);
 console.log('Home actions, N1 lock, 32 N5 cards, level-scoped hero, and cross-level search passed.');
